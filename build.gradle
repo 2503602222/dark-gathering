@@ -1,0 +1,78 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        mavenCentral()
+    }
+    dependencies { classpath 'net.minecraftforge.gradle:ForgeGradle:6.0.36' }
+}
+apply plugin: 'java'
+apply plugin: 'net.minecraftforge.gradle'
+
+group = 'io.github._2503602222.darkgathering'
+version = mod_version
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    runs {
+        client {
+            workingDirectory project.file('run/client')
+            mods { dark_gathering { source sourceSets.main } }
+        }
+        server {
+            workingDirectory project.file('run/server')
+            args '--nogui'
+            mods { dark_gathering { source sourceSets.main } }
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    implementation fg.deobf("software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+processResources {
+    def metadata = [modVersion: mod_version, minecraftVersion: minecraft_version,
+                    forgeVersion: forge_version, geckoVersion: geckolib_version]
+    inputs.properties(metadata)
+    filesMatching('META-INF/mods.toml') { expand(metadata) }
+}
+test { useJUnitPlatform() }
+jar {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    finalizedBy 'reobfJar'
+}
+
+// Load smoke tests only in the dedicated GameTest run, never in the main jar.
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+minecraft.runs {
+    gameTestServer {
+        workingDirectory project.file('run/gametest')
+        property 'forge.enabledGameTestNamespaces', 'dark_gathering'
+        mods {
+            dark_gathering {
+                source sourceSets.main
+                source sourceSets.gameTest
+            }
+        }
+    }
+}
+tasks.named('check') { dependsOn 'gameTestClasses' }
