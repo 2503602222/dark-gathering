@@ -17,6 +17,6 @@ side="BOTH"
 [[dependencies.dark_gathering_dev]]
 modId="geckolib"
 mandatory=true
-versionRange="[4.7.4]"
+versionRange="[4.8.6]"
 ordering="AFTER"
 side="BOTH"
