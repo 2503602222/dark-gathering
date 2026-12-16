@@ -12,17 +12,43 @@ group = 'io.github._2503602222.darkgathering'
 version = mod_version
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+sourceSets {
+    devTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+def devPlayer = providers.gradleProperty('devPlayer').getOrNull()
+if (devPlayer != null && !(devPlayer ==~ /[A-Za-z0-9_]{1,16}/)) {
+    throw new GradleException('devPlayer must be a valid development player name')
+}
+def devServer = providers.gradleProperty('devServer').getOrNull()
+
 minecraft {
     mappings channel: 'official', version: minecraft_version
     runs {
+        configureEach {
+            // Resolve SRG names in library mixin refmaps against the development mappings.
+            property "mixin.env.remapRefMap", "true"
+            property "mixin.env.refMapRemappingFile", project.file("build/createSrgToMcp/output.srg").absolutePath
+        }
         client {
-            workingDirectory project.file('run/client')
-            mods { dark_gathering { source sourceSets.main } }
+            workingDirectory project.file(devPlayer ? "run/client-${devPlayer}" : 'run/client')
+            if (devPlayer) args '--username', devPlayer
+            if (devServer) args '--quickPlayMultiplayer', devServer
+            mods {
+                dark_gathering { source sourceSets.main }
+                dark_gathering_dev { source sourceSets.devTest }
+            }
         }
         server {
             workingDirectory project.file('run/server')
             args '--nogui'
-            mods { dark_gathering { source sourceSets.main } }
+            mods {
+                dark_gathering { source sourceSets.main }
+                dark_gathering_dev { source sourceSets.devTest }
+            }
         }
     }
 }
@@ -59,6 +85,7 @@ jar {
 // Load smoke tests only in the dedicated GameTest run, never in the main jar.
 sourceSets {
     gameTest {
+        compileClasspath += sourceSets.devTest.output
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.runtimeClasspath
     }
@@ -72,7 +99,37 @@ minecraft.runs {
                 source sourceSets.main
                 source sourceSets.gameTest
             }
+            dark_gathering_dev { source sourceSets.devTest }
         }
     }
 }
-tasks.named('check') { dependsOn 'gameTestClasses' }
+tasks.named('check') { dependsOn "gameTestClasses", "devTestClasses" }
+
+// Check the actual reobfuscated archive, including its mod metadata.
+def verifyMainJar = tasks.register('verifyMainJar') {
+    dependsOn 'reobfJar', 'devTestClasses', 'gameTestClasses'
+    doLast {
+        def fixtures = [] as Set
+        [sourceSets.devTest, sourceSets.gameTest].each { suite ->
+            suite.output.asFileTree.visit { f ->
+                if (!f.directory && !(f.path in ['META-INF/mods.toml', 'pack.mcmeta'])) fixtures.add(f.path)
+            }
+        }
+        new java.util.zip.ZipFile(tasks.jar.archiveFile.get().asFile).withCloseable { zip ->
+            zip.entries().each { entry ->
+                def path = entry.name
+                if (fixtures.contains(path) || path.contains('/devtest/') || path.contains('dark_gathering_dev')
+                        || path.endsWith('.bbmodel')) {
+                    throw new GradleException("Development entry leaked into main jar: ${path}")
+                }
+            }
+            def metadata = zip.getInputStream(zip.getEntry('META-INF/mods.toml')).getText('UTF-8')
+            if (metadata.contains('dark_gathering_dev')) throw new GradleException('Development mod dependency in main jar')
+        }
+    }
+}
+tasks.named('check') { dependsOn verifyMainJar }
+
+tasks.withType(JavaExec).configureEach {
+    if (name == 'runServer') standardInput = System.in
+}

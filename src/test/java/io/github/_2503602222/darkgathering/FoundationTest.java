@@ -50,6 +50,14 @@ class FoundationTest {
         assertTrue(SealReference.read(epoch).isEmpty());
     }
 
+    @Test void phaseRejectsNegativeStartAndHandlesLongBoundaries() {
+        assertThrows(IllegalArgumentException.class, () -> new ActionSnapshot(TYPE, 0, 0, -1, 1));
+        var last = new ActionSnapshot(TYPE, 0, 0, Long.MAX_VALUE - 1, 2);
+        assertTrue(last.contains(Long.MAX_VALUE));
+        assertFalse(last.contains(Long.MIN_VALUE));
+        assertTrue(new ActionSnapshot(TYPE, 0, 0, 0, 1).contains(0));
+    }
+
     @Test void phaseEndBelongsToTheNextPhase() {
         var phase = new ActionSnapshot(TYPE, 1, 0, 100, 3);
         assertFalse(phase.contains(99));

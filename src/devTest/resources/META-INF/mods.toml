@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="All Rights Reserved"
+[[mods]]
+modId="dark_gathering_dev"
+version="1.0.0"
+displayName="Dark Gathering • Animation Lab"
+description="Development-only motion and tracking checks."
+
+[[dependencies.dark_gathering_dev]]
+modId="dark_gathering"
+mandatory=true
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.dark_gathering_dev]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.7.4]"
+ordering="AFTER"
+side="BOTH"

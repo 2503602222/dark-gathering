@@ -8,8 +8,8 @@ public record ActionSnapshot(ResourceLocation action, long sequence, int phase,
                              long phaseStartTick, int durationTicks) {
     public ActionSnapshot {
         Objects.requireNonNull(action);
-        if (sequence < 0 || phase < 0 || durationTicks <= 0) {
-            throw new IllegalArgumentException("Invalid action sequence, phase or duration");
+        if (sequence < 0 || phase < 0 || phaseStartTick < 0 || durationTicks <= 0) {
+            throw new IllegalArgumentException("Invalid action sequence, phase, start or duration");
         }
     }
 
