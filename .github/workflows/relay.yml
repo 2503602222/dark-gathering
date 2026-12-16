@@ -1,0 +1,38 @@
+name: Relay test build
+on:
+  push:
+    branches: [test/relay-5aa6d31]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build both Forge jars and run unit tests
+        run: |
+          cat >>build.gradle <<'GRADLE'
+
+          task relayJar(type: Jar) {
+              archiveClassifier = 'relay-test'
+              from sourceSets.devTest.output
+          }
+          reobf { relayJar {} }
+          GRADLE
+          bash gradlew --no-daemon clean build reobfRelayJar
+          for f in build/libs/*.jar; do unzip -t "$f"; unzip -p "$f" META-INF/mods.toml; done
+          sha256sum build/libs/*.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dark-Gathering-Relay-1.20.1
+          path: build/libs/*.jar
+          if-no-files-found: error
+      - name: Forge GameTest
+        run: bash gradlew --no-daemon runGameTestServer
