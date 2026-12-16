@@ -1,0 +1,31 @@
+name: Daisojo asset smoke test
+on:
+  push:
+    branches: [test/daisojo-art-04]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build on Forge 47.3.0
+        run: |
+          sed -i 's/geckolib_version=4.7.4/geckolib_version=4.8.6/' gradle.properties
+          sed -i 's/4.7.4/4.8.6/' src/devTest/resources/META-INF/mods.toml
+          bash gradlew --no-daemon clean build
+          jar tf build/libs/*.jar | grep -E 'daisojo|black_hand' || true
+          G=$(find ~/.gradle -name '*4.8.6*.jar' | grep geckolib | head -1)
+          echo "$G"
+          jar tf "$G" | grep -Ei 'json|loader|bakedmodel|geometry|Gson' | head -100
+          javap -classpath "$G" software.bernie.geckolib.loading.FileLoader software.bernie.geckolib.loading.json.typeadapter.KeyFramesAdapter software.bernie.geckolib.loading.GeoModelLoader || true
+      - name: Run GameTest
+        run: bash gradlew --no-daemon runGameTestServer
