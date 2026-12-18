@@ -12,7 +12,7 @@ import net.minecraftforge.common.util.FakePlayerFactory;
 public final class CombatChecks {
     private static Rules rules(double r,double hands,Set<String> bosses) {
         var d=Rules.DEFAULT;
-        return new Rules(r,2,d.execute(),d.bosses(),10,10,r,hands,3,bosses);
+        return new Rules(r,2,d.execute(),d.bosses(),10,10,r,hands,3,bosses,d.attributes());
     }
     private static <T extends Mob> T mob(GameTestHelper t,EntityType<T> type,double hp) {
         var m=t.spawn(type,0,1,0);

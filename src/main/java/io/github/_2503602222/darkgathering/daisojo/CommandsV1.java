@@ -24,7 +24,8 @@ public final class CommandsV1 {
                     c.getSource().sendFailure(Component.literal("加载失败，保留原配置。请检查服务端日志。"));
                     return 0;
                 }
-                c.getSource().sendSuccess(() -> Component.literal("配置 #"+Rules.FILE.version()+" 已加载。下轮诵经、下一轮黑手分别生效。"),true);
+                int updated=Rules.FILE.get().attributes().refresh(c.getSource().getServer(),Daisojo.class);
+                c.getSource().sendSuccess(() -> Component.literal("配置 #"+Rules.FILE.version()+" 已加载。属性已更新 "+updated+" 位僧正，诵经和黑手在各自下一轮生效。"),true);
                 return 1;
             }))
             .then(literal("status").executes(c -> nearest(c.getSource(),false)))
@@ -39,7 +40,7 @@ public final class CommandsV1 {
             return 0;
         }
         if (reset) target.combat.reset();
-        src.sendSuccess(() -> Component.literal(target.combat.status()),false);
+        src.sendSuccess(() -> Component.literal("HP "+target.getHealth()+"/"+target.getMaxHealth()+" | "+target.combat.status()),false);
         return 1;
     }
 }

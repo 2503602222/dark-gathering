@@ -54,6 +54,13 @@ public final class Daisojo extends PathfinderMob implements Graduate {
     public Daisojo(EntityType<? extends Daisojo> type, Level level) {
         super(type,level);
         setPersistenceRequired();
+        // Runs before saved attributes/health are deserialized.
+        Rules.FILE.get().attributes().apply(this,true);
+    }
+    @Override public void onAddedToWorld() {
+        super.onAddedToWorld();
+        // Reconcile saved entities, including chunks unloaded at reload time, without healing.
+        Rules.FILE.get().attributes().apply(this,false);
     }
     @Override public boolean isPushable() { return false; }
     @Override protected void defineSynchedData() {

@@ -2,15 +2,16 @@ package io.github._2503602222.darkgathering.daisojo;
 
 import com.google.gson.*;
 import java.util.*;
+import io.github._2503602222.darkgathering.config.GraduateStats;
 import io.github._2503602222.darkgathering.config.GraduateFile;
 
 public record Rules(double chantRadius,double verticalRange,List<Stage> execute,List<Pulse> bosses,
                     double repeatSeconds,double repeatPercent,double handRadius,double handDamage,
-                    double handIntervalSeconds,Set<String> extraBossIds) {
+                    double handIntervalSeconds,Set<String> extraBossIds,GraduateStats attributes) {
     public record Stage(double seconds,double hp) {}
     public record Pulse(double seconds,double percent) {}
     static final Rules DEFAULT=new Rules(16,16,List.of(new Stage(10,10),new Stage(20,50),new Stage(30,300)),
-        List.of(new Pulse(40,10),new Pulse(50,20),new Pulse(60,30)),10,10,16,10,3,Set.of());
+        List.of(new Pulse(40,10),new Pulse(50,20),new Pulse(60,30)),10,10,16,10,3,Set.of(),new GraduateStats(100,0,0,1,0,16));
     static final GraduateFile<Rules> FILE=new GraduateFile<>("daisojo",DEFAULT,Rules::parse);
     static int ticks(double seconds) { return (int)Math.round(seconds*20); }
     int interval() { return ticks(handIntervalSeconds); }
@@ -55,7 +56,10 @@ public record Rules(double chantRadius,double verticalRange,List<Stage> execute,
         return a;
     }
     static Rules parse(JsonObject o) {
-        fields(o,"chantRadius","verticalRange","execute","bosses","repeatSeconds","repeatPercent",
+        var stats=DEFAULT.attributes().withOverrides(o);
+        var combat=o.deepCopy();
+        combat.remove("attributes");
+        fields(combat,"chantRadius","verticalRange","execute","bosses","repeatSeconds","repeatPercent",
             "handRadius","handDamage","handIntervalSeconds","extraBossIds");
         var stages=new ArrayList<Stage>();
         var pulses=new ArrayList<Pulse>();
@@ -86,6 +90,6 @@ public record Rules(double chantRadius,double verticalRange,List<Stage> execute,
         return new Rules(number(o,"chantRadius",.1,128),number(o,"verticalRange",.1,128),
             List.copyOf(stages),List.copyOf(pulses),seconds(o,"repeatSeconds",.05),number(o,"repeatPercent",.001,100),
             number(o,"handRadius",.1,128),number(o,"handDamage",0,1000000),
-            seconds(o,"handIntervalSeconds",.5),Set.copyOf(ids));
+            seconds(o,"handIntervalSeconds",.5),Set.copyOf(ids),stats);
     }
 }

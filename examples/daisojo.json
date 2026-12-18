@@ -1,0 +1,46 @@
+{
+  "attributes": {
+    "maxHealth": 1000,
+    "armor": 0,
+    "armorToughness": 0,
+    "knockbackResistance": 1,
+    "movementSpeed": 0,
+    "followRange": 16
+  },
+  "chantRadius": 16.0,
+  "verticalRange": 16.0,
+  "execute": [
+    {
+      "seconds": 10.0,
+      "hp": 10.0
+    },
+    {
+      "seconds": 20.0,
+      "hp": 50.0
+    },
+    {
+      "seconds": 30.0,
+      "hp": 300.0
+    }
+  ],
+  "bosses": [
+    {
+      "seconds": 40.0,
+      "percent": 10.0
+    },
+    {
+      "seconds": 50.0,
+      "percent": 20.0
+    },
+    {
+      "seconds": 60.0,
+      "percent": 30.0
+    }
+  ],
+  "repeatSeconds": 10.0,
+  "repeatPercent": 10.0,
+  "handRadius": 16.0,
+  "handDamage": 10.0,
+  "handIntervalSeconds": 3.0,
+  "extraBossIds": []
+}
