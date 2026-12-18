@@ -1,0 +1,39 @@
+name: Daisojo combat V1
+on:
+  push:
+    branches: [test/daisojo-v1-client-check]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Launch isolated single-player client
+        env:
+          DG_CI_PREVIEW: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          mkdir -p run/client
+          printf 'version:3465\nonboardAccessibility:false\nrenderDistance:3\nsimulationDistance:5\nmaxFps:30\nrenderClouds:"false"\n' >run/client/options.txt
+          timeout -k 10s 270s xvfb-run -a -s "-screen 0 1280x800x24" bash gradlew --no-daemon runClient >preview.log 2>&1 || tail -100 preview.log
+          grep -q DG_PREVIEW_OK preview.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preview
+          path: |
+            run/client/screenshots/*.png
+            run/client/crash-reports/*
+            preview.log
+            run/client/logs/latest.log
