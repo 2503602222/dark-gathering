@@ -15,7 +15,7 @@ public final class EntityChecks {
         monk.hurt(monk.damageSources().magic(),1);
         t.assertTrue(monk.currentAction().orElseThrow().action().getPath().equals("hurt"),"reaction");
         var hand=Daisojo.HAND.get().create(t.getLevel());
-        hand.begin(monk,60);
+        hand.begin(monk,monk,60);
         t.getLevel().addFreshEntity(hand);
         t.assertTrue(hand.frame(0)==0,"hand timing");
         hand.discard();

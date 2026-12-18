@@ -74,7 +74,7 @@ public final class BattlePreview {
             } else if (idle && pose.equals("chant") && seen && !chant) {
                 chant=true;
                 time=0;
-            } else if (chant && seen && !hand && time>=15) {
+            } else if (chant && seen && !hand && time>=21) {
                 hand=true;
                 capture(mc,"chant_hand");
                 int id=monk.getId();
@@ -84,6 +84,7 @@ public final class BattlePreview {
                     if (m!=null) m.hurt(l.damageSources().magic(),1);
                 });
             } else if (hand && !hurt && pose.equals("hurt")) {
+                if (time<24) return;
                 hurt=true;
                 capture(mc,"hurt");
                 time=0;

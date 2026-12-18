@@ -119,7 +119,7 @@ final class Recital {
                 var e=casts.get((visualOffset+i)%casts.size());
                 var hand=Daisojo.HAND.get().create(level);
                 if (hand==null) continue;
-                hand.begin(e,h.duration());
+                hand.begin(self,e,h.duration());
                 if (level.addFreshEntity(hand)) visuals.add(hand);
             }
             visualOffset=(visualOffset+n)%casts.size();

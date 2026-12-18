@@ -7,7 +7,7 @@ issueTrackerURL="https://github.com/2503602222/dark-gathering/issues"
 modId="dark_gathering"
 version="${modVersion}"
 displayName="Dark Gathering"
-description="《黑暗集会》模组工程底座。当前版本尚未包含可玩内容。"
+description="《黑暗集会》邪经文大僧正战斗测试 V1。使用 /summon dark_gathering:daisojo 生成。"
 
 [[dependencies.dark_gathering]]
 modId="forge"
@@ -29,3 +29,4 @@ mandatory=true
 versionRange="[${geckoVersion}]"
 ordering="AFTER"
 side="BOTH"
+

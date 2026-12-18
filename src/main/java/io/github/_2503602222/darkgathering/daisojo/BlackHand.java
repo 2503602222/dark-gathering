@@ -28,7 +28,18 @@ public final class BlackHand extends Entity implements GeoEntity {
     @Override protected void addAdditionalSaveData(CompoundTag tag) {}
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
-    void begin(LivingEntity target,int duration) {
+    private double offsetX,offsetZ;
+
+    void begin(Daisojo owner,LivingEntity target,int duration) {
+        // Keep the palm outside the target's hitbox, curl fingertips back toward its flank.
+        // Compute once so a moving target cannot rotate the hand around itself mid-grip.
+        double dx=target.getX()-owner.getX(), dz=target.getZ()-owner.getZ();
+        double dist=Math.hypot(dx,dz);
+        double reach=Math.min(2.1, target.getBbWidth()*.5+.19);
+        offsetX=dist<.001 ? reach : reach*dx/dist;
+        offsetZ=dist<.001 ? 0 : reach*dz/dist;
+        setYRot((float)Math.toDegrees(Math.atan2(offsetX,-offsetZ)));
+        yRotO=getYRot();
         CompoundTag tag=new CompoundTag();
         tag.putLong("start",level().getGameTime());
         tag.putInt("duration",duration);
@@ -36,7 +47,7 @@ public final class BlackHand extends Entity implements GeoEntity {
         entityData.set(CYCLE,tag);
         follow(target);
     }
-    private void follow(Entity target) { setPos(target.getX(),target.getY()-.22,target.getZ()); }
+    private void follow(Entity target) { setPos(target.getX()+offsetX,target.getY()-.22,target.getZ()+offsetZ); }
     double frame(double partial) {
         var tag=entityData.get(CYCLE);
         return Math.max(0,(level().getGameTime()-tag.getLong("start")+partial)*66/Math.max(1,tag.getInt("duration")));
