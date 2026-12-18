@@ -1,7 +1,7 @@
-name: Daisojo asset smoke test
+name: Daisojo combat V1
 on:
   push:
-    branches: [test/daisojo-art-05]
+    branches: [test/daisojo-battle-v1]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,16 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - name: Build on Forge 47.3.0
         run: |
           bash gradlew --no-daemon clean build runGameTestServer
           jar tf build/libs/*.jar | grep -E 'daisojo|black_hand'
+          python -c "import glob,xml.etree.ElementTree as E; print('JUnit passed',sum(int(E.parse(x).getroot().get('tests')) for x in glob.glob('build/test-results/test/TEST*.xml')))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dark-gathering-battle
+          path: build/libs/*.jar
+          if-no-files-found: error
+

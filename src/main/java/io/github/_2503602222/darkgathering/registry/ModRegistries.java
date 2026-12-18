@@ -16,7 +16,9 @@ public final class ModRegistries {
     private ModRegistries() {}
 
     public static void attach(IEventBus modBus) {
+        io.github._2503602222.darkgathering.daisojo.Daisojo.attach(modBus);
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
     }
 }
+
