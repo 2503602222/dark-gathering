@@ -1,0 +1,29 @@
+name: Graduate attributes V1.1
+on:
+  push:
+    branches: [test/daisojo-attributes-v1-1-package]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build on Forge 47.3.0
+        run: |
+          bash gradlew --no-daemon clean jar reobfJar
+          jar tf build/libs/*.jar | grep 'GraduateStats.class'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Daisojo-V1.1
+          path: |
+            build/libs/*.jar
+            examples/daisojo.json
+          if-no-files-found: error
