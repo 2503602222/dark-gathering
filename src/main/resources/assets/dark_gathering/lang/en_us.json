@@ -1,1 +1,6 @@
-{"entity.dark_gathering.daisojo":"Daisojo","entity.dark_gathering.black_hand":"Black Hand"}
+{
+  "entity.dark_gathering.daisojo": "Daisojo",
+  "entity.dark_gathering.black_hand": "Black Hand",
+  "death.attack.dark_gathering.grasp": "%1$s was seized by %2$s",
+  "death.attack.dark_gathering.recital": "%1$s heard the last verse of %2$s"
+}

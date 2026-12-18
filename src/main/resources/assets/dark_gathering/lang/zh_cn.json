@@ -1,1 +1,6 @@
-{"entity.dark_gathering.daisojo":"邪经文大僧正","entity.dark_gathering.black_hand":"黑手"}
+{
+  "entity.dark_gathering.daisojo": "邪经文大僧正",
+  "entity.dark_gathering.black_hand": "黑手",
+  "death.attack.dark_gathering.grasp": "%1$s 被 %2$s 的黑手抓住了",
+  "death.attack.dark_gathering.recital": "%1$s 听完了 %2$s 的经文"
+}

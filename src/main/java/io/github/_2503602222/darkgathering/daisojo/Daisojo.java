@@ -34,6 +34,18 @@ public final class Daisojo extends PathfinderMob implements Graduate {
     private static final EntityDataAccessor<CompoundTag> POSE = SynchedEntityData.defineId(Daisojo.class,EntityDataSerializers.COMPOUND_TAG);
     private static final ResourceLocation CHANT = id("chant"), HURT = id("hurt");
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    final Recital combat=new Recital(this);
+    @Override public void tick() {
+        super.tick();
+        if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+            if (isAlive() && !isRemoved() && !isNoAi()) combat.tick(server);
+            else combat.reset();
+        }
+    }
+    @Override public void onRemovedFromWorld() {
+        if (!level().isClientSide) combat.reset();
+        super.onRemovedFromWorld();
+    }
     private long sequence;
     private static final RawAnimation REST = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation SING = RawAnimation.begin().thenLoop("chant");

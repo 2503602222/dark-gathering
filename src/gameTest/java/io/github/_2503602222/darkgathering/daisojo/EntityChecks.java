@@ -1,7 +1,6 @@
 package io.github._2503602222.darkgathering.daisojo;
 
 import net.minecraft.gametest.framework.*;
-import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.gametest.*;
 
 @GameTestHolder("dark_gathering")

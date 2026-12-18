@@ -45,8 +45,8 @@ public final class BlackHand extends Entity implements GeoEntity {
         super.tick();
         if (!level().isClientSide) {
             var target=level().getEntity(entityData.get(CYCLE).getInt("target"));
-            if (frame(0)>=66 || target==null || !target.isAlive()) discard();
-            else follow(target);
+            if (frame(0)>=66) discard();
+            else if (target!=null && target.isAlive()) follow(target);
         }
     }
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar registry) {

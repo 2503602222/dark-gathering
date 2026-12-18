@@ -1,0 +1,45 @@
+package io.github._2503602222.darkgathering.daisojo;
+
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.server.*;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.loading.FMLPaths;
+import static net.minecraft.commands.Commands.*;
+
+@Mod.EventBusSubscriber(modid="dark_gathering")
+public final class CommandsV1 {
+    @SubscribeEvent public static void start(ServerAboutToStartEvent e) {
+        Rules.FILE.reload(FMLPaths.CONFIGDIR.get(),true);
+    }
+    @SubscribeEvent public static void stop(ServerStoppedEvent e) { Rules.FILE.reset(); }
+    @SubscribeEvent public static void register(RegisterCommandsEvent e) {
+        e.getDispatcher().register(literal("dg").requires(s -> s.hasPermission(2))
+            .then(literal("reload").executes(c -> {
+                if (!Rules.FILE.reload(FMLPaths.CONFIGDIR.get(),false)) {
+                    c.getSource().sendFailure(Component.literal("加载失败，保留原配置。请检查服务端日志。"));
+                    return 0;
+                }
+                c.getSource().sendSuccess(() -> Component.literal("配置 #"+Rules.FILE.version()+" 已加载。下轮诵经、下一轮黑手分别生效。"),true);
+                return 1;
+            }))
+            .then(literal("status").executes(c -> nearest(c.getSource(),false)))
+            .then(literal("reset").executes(c -> nearest(c.getSource(),true))));
+    }
+    private static int nearest(CommandSourceStack src,boolean reset) {
+        var pos=src.getPosition();
+        var target=src.getLevel().getEntitiesOfClass(Daisojo.class,new AABB(pos,pos).inflate(64),Daisojo::isAlive)
+            .stream().min(java.util.Comparator.comparingDouble(m -> m.distanceToSqr(pos))).orElse(null);
+        if (target==null) {
+            src.sendFailure(Component.literal("附近没有僧正"));
+            return 0;
+        }
+        if (reset) target.combat.reset();
+        src.sendSuccess(() -> Component.literal(target.combat.status()),false);
+        return 1;
+    }
+}
