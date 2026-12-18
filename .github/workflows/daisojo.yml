@@ -1,7 +1,7 @@
 name: Daisojo asset smoke test
 on:
   push:
-    branches: [test/daisojo-art-04]
+    branches: [test/daisojo-art-05]
 permissions:
   contents: read
 jobs:
