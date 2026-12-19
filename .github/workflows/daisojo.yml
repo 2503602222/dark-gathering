@@ -29,7 +29,7 @@ jobs:
           name: dark-gathering-seal
           path: |
             build/libs/*.jar
-            run/gametest/config/dark_gathering/graduates/daisojo.json
+            run/gametest/config/dark_gathering/graduates/*.json
             build/test-results/test/TEST-*.xml
           if-no-files-found: error
 
@@ -39,7 +39,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           mkdir -p run/client
-          printf 'version:3465\nonboardAccessibility:false\nrenderDistance:3\nsimulationDistance:5\nmaxFps:30\nrenderClouds:"false"\n' >run/client/options.txt
+          printf 'pauseOnLostFocus:false\nversion:3465\nonboardAccessibility:false\nrenderDistance:3\nsimulationDistance:5\nmaxFps:30\nrenderClouds:"false"\n' >run/client/options.txt
           timeout -k 10 360 xvfb-run -a -s "-screen 0 1280x800x24" bash gradlew --no-daemon runClient >preview.log 2>&1 || tail -80 preview.log
           grep -q DG_PREVIEW_OK preview.log
       - uses: actions/upload-artifact@v4

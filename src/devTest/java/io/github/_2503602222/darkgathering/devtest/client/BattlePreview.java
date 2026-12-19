@@ -20,13 +20,33 @@ import net.minecraftforge.fml.common.Mod;
 public final class BattlePreview {
     private static boolean opening,spawned,idle,chant,hand,hurt,survival;
     private static int time;
+    private static volatile int stage;
+    private static java.util.UUID spirit;
+    private static final net.minecraft.world.InteractionHand HAND=net.minecraft.world.InteractionHand.MAIN_HAND;
+    private static void require(boolean ok,String error){
+        if(!ok)throw new IllegalStateException("DG verification failed: "+error);
+    }
+    private static void use(net.minecraft.server.level.ServerPlayer p){
+        var stack=p.getMainHandItem();
+        p.gameMode.useItem(p,p.serverLevel(),stack,HAND);
+    }
+    private static void cage(net.minecraft.server.level.ServerPlayer p){
+        var inv=p.getInventory();
+        int i=inv.findSlotMatchingItem(new net.minecraft.world.item.ItemStack(Vessels.EMPTY.get()));
+        for(int j=0;j<36;j++)if(inv.getItem(j).is(Vessels.EMPTY.get()))i=j;
+        require(i>=0,"missing cage");
+        var s=inv.getItem(i);
+        inv.setItem(i,p.getMainHandItem());
+        p.setItemInHand(HAND,s);
+    }
     @SubscribeEvent public static void check(TickEvent.ClientTickEvent e) {
         if (!"1".equals(System.getenv("DG_CI_PREVIEW")) || !"true".equals(System.getenv("GITHUB_ACTIONS"))
                 || e.phase!=TickEvent.Phase.END) return;
         Minecraft mc=Minecraft.getInstance();
         if (!opening && mc.screen instanceof TitleScreen && mc.getOverlay()==null) {
             opening=true;
-            mc.options.hideGui=true;
+            mc.options.hideGui=false;
+            mc.options.pauseOnLostFocus=false;
             mc.createWorldOpenFlows().createFreshLevel("DG-preview-"+System.currentTimeMillis(),
                 new LevelSettings("DG preview",GameType.CREATIVE,false,Difficulty.NORMAL,true,new GameRules(),
                     WorldDataConfiguration.DEFAULT),new WorldOptions(71234L,false,false),WorldPresets::createNormalWorldDimensions);
@@ -43,64 +63,87 @@ public final class BattlePreview {
                 for (int i=-9;i<=9;i++) for (int j=-4;j<=13;j++)
                     level.setBlockAndUpdate(pos.offset(i,-1,j),Blocks.SMOOTH_STONE.defaultBlockState());
                 player.connection.teleport(pos.getX()+.5,230,pos.getZ()+.5,0,4);
-                server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(2),
-                    "summon dark_gathering:daisojo ~ ~ ~5 {Rotation:[180f,0f]}");
-                var monk=level.getEntitiesOfClass(Daisojo.class,player.getBoundingBox().inflate(8)).get(0);
-                monk.moveTo(pos.getX()+.5,230,pos.getZ()+5.5,180,0);
-                monk.setYBodyRot(180);
-                monk.setYHeadRot(180);
-
+                player.getInventory().clearContent();
+                server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(2),"dg kit");
+                require(player.getMainHandItem().is(Vessels.FULL.get()),"kit");
+                stage=1;
             });
             return;
         }
         time++;
-        var box=mc.player.getBoundingBox().inflate(20);
-        var list=mc.level.getEntitiesOfClass(Daisojo.class,box);
-        if (!list.isEmpty()) {
-            var monk=list.get(0);
-            String pose=monk.currentAction().map(a -> a.action().getPath()).orElse("idle");
-            boolean seen=!mc.level.getEntitiesOfClass(BlackHand.class,box).isEmpty();
-            if (!idle && time>=45 && pose.equals("idle")) {
-                idle=true;
-                capture(mc,"idle");
-                double x=monk.getX(), z=monk.getZ();
-                server.execute(() -> {
-                    var l=server.overworld();
-                    var cow=EntityType.COW.create(l);
-                    cow.setNoAi(true);
-                    cow.moveTo(x+2.6,230,z,110,0);
-                    l.addFreshEntity(cow);
-                });
-            } else if (idle && pose.equals("chant") && seen && !chant) {
-                chant=true;
-                time=0;
-            } else if (chant && seen && !hand && time>=8) {
-                hand=true;
-                capture(mc,"chant_hand");
-                int id=monk.getId();
-                server.execute(() -> {
-                    var l=server.overworld();
-                    var m=l.getEntity(id);
-                    if (m!=null) m.hurt(l.damageSources().magic(),1);
-                });
-            } else if (hand && !hurt && pose.equals("hurt")) {
-                if (time<11) return;
-                hurt=true;
-                capture(mc,"hurt");
-                time=0;
-            } else if (!survival && hurt && time>45 && pose.equals("idle") && !seen) {
-                survival=true;
-                server.execute(() -> {
-                    var p=server.getPlayerList().getPlayers().get(0);
-                    p.setGameMode(GameType.SURVIVAL);
-                    server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2),"dg reload");
-                });
-            } else if (survival && mc.player.getHealth()<=10 && pose.equals("chant")) {
-                System.out.println("DG_PREVIEW_OK idle chant hand hurt cleanup survival summoner HP="+mc.player.getHealth());
-                mc.stop();
-            }
+        if(time>1500){mc.stop();return;}
+        if(stage<=0 || time<(stage==5?10:25))return;
+        var box=mc.player.getBoundingBox().inflate(16);
+        var bodies=mc.level.getEntitiesOfClass(Daisojo.class,box);
+        var dolls=mc.level.getEntitiesOfClass(Doll.class,box);
+        if(stage==1) capture(mc,"sealed");
+        if(stage==2){
+            if(dolls.isEmpty())return;
+            capture(mc,"bear");
         }
-        if (time>900) mc.stop();
+        if(stage==3){
+            if(bodies.isEmpty())return;
+            capture(mc,"release");
+        }
+        if(stage==4){
+            if(bodies.isEmpty() || bodies.get(0).projecting())return;
+            capture(mc,"active");
+        }
+        if(stage==5){
+            if(time==10)capture(mc,"return");
+            if(!bodies.isEmpty() || !dolls.isEmpty())return;
+        }
+        if(stage==6 && (bodies.isEmpty() || bodies.get(0).projecting()))return;
+        if(stage==7 && !bodies.isEmpty())return;
+        if(stage==8 && (bodies.isEmpty() || bodies.get(0).projecting()))return;
+        if(stage==9){
+            if(!bodies.isEmpty())return;
+            System.out.println("DG_PREVIEW_OK ground release cage extraction held defeat redeploy inventory return");
+            mc.stop();return;
+        }
+        int step=stage;
+        stage=0;time=0;
+        server.execute(()->{
+            var p=server.getPlayerList().getPlayers().get(0);
+            var l=p.serverLevel();
+            var area=p.getBoundingBox().inflate(16);
+            System.out.println("DG step "+step);
+            if(step==1){
+                use(p);
+                require(p.getMainHandItem().is(Vessels.BEAR.get()),"extract");
+                var doll=Vessels.place(l,p,HAND,p.position().add(0,0,2.55));
+                require(doll!=null,"place");
+                p.connection.teleport(p.getX(),230,p.getZ(),0,18);
+            }else if(step==2){
+                var doll=l.getEntitiesOfClass(Doll.class,area).get(0);
+                doll.interact(p,HAND);
+                doll.interact(p,HAND);
+                var list=l.getEntitiesOfClass(Daisojo.class,area);
+                require(list.size()==1 && list.get(0).isInvulnerable() && list.get(0).projecting(),"double release");
+                spirit=list.get(0).identity().spiritId();
+                p.connection.teleport(p.getX(),230,p.getZ(),0,11);
+            }else if(step==4){
+                cage(p);
+                l.getEntitiesOfClass(Doll.class,area).get(0).interact(p,HAND);
+                require(p.getMainHandItem().is(Vessels.FULL.get()),"ground seal");
+            }else if(step==5 || step==7){
+                if(step==5)use(p);
+                use(p);
+                require(p.isUsingItem(),"held release");
+            }else if(step==6 || step==8){
+                var d=l.getEntitiesOfClass(Daisojo.class,area).get(0);
+                require(!d.isInvulnerable() && d.identity().spiritId().equals(spirit),"identity");
+                if(step==6)d.hurt(l.damageSources().genericKill(),Float.MAX_VALUE);
+                else {
+                    p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND,p.getMainHandItem());
+                    p.setItemInHand(HAND,net.minecraft.world.item.ItemStack.EMPTY);
+                    cage(p);
+                    use(p);
+                    require(p.getMainHandItem().is(Vessels.FULL.get()) && p.getOffhandItem().isEmpty(),"inventory seal");
+                }
+            }
+            stage=step+1;
+        });
     }
     private static void capture(Minecraft mc,String name) {
         System.out.println("DG capture "+name);
