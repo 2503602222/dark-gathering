@@ -17,6 +17,9 @@ public final class Bindings extends SavedData implements SealLedger {
         private Form form;
         private UUID anchor;
         private UUID body;
+        private UUID dropped;
+        public UUID dropped(){return dropped;}
+        public void dropped(UUID id){dropped=id;}
         private Entry(HoldingKey key,SealReference ref,Form form,UUID anchor) {
             this.key=key; this.ref=ref; this.form=form; this.anchor=anchor;
         }
@@ -68,6 +71,7 @@ public final class Bindings extends SavedData implements SealLedger {
         rotate(e);
     }
     private void rotate(Entry e){
+        e.dropped=null;
         var r=e.ref;
         e.ref=new SealReference(world,r.spiritId(),r.containerId(),UUID.randomUUID(),r.epoch()+1);
         setDirty();

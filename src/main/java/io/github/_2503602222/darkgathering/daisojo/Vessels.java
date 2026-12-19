@@ -22,7 +22,7 @@ public final class Vessels extends Item {
     public static final RegistryObject<Item> FULL=ModRegistries.ITEMS.register("sealed_cage",Vessels::new);
     public static final RegistryObject<EntityType<Doll>> DOLL=ModRegistries.ENTITIES.register("bear_anchor",
         ()->EntityType.Builder.<Doll>of(Doll::new,MobCategory.MISC).sized(.65f,.64f).fireImmune().noSummon().build("dark_gathering:bear_anchor"));
-    static void register(){}
+    static void register(){CreativeSeal.register();}
     private Vessels(){super(new Properties().stacksTo(1).fireResistant());}
     @Override public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer){
         consumer.accept(new BearRenderer.Extension());
@@ -62,7 +62,22 @@ public final class Vessels extends Item {
             if(s.is(EMPTY.get())){
                 var other=p.getItemInHand(h==InteractionHand.MAIN_HAND?InteractionHand.OFF_HAND:InteractionHand.MAIN_HAND);
                 ItemStack out=combine(p,other,s);
-                if(out.isEmpty())return InteractionResultHolder.pass(s);
+                if(out.isEmpty()){
+                    // A single owner can have only one active bear. Never consume a resting doll implicitly.
+                    var inv=p.getInventory();
+                    for(int i=0;i<inv.getContainerSize();i++){
+                        var candidate=inv.getItem(i);
+                        if(!candidate.is(BEAR.get()))continue;
+                        var bond=b.find(ref(candidate));
+                        if(!owns(p,bond) || bond.body()==null)continue;
+                        out=combine(p,candidate,s);
+                        if(!out.isEmpty())break;
+                    }
+                }
+                if(out.isEmpty()){
+                    msg(p,"没有可回收的玩偶。请将出战玩偶留在背包内，并在僧正 32 格内使用空笼。");
+                    return InteractionResultHolder.fail(s);
+                }
                 return InteractionResultHolder.consume(out);
             }
             if(!owns(p,e)){msg(p,"玩偶凭据失效或不属于你。");return InteractionResultHolder.fail(s);}
@@ -146,7 +161,7 @@ public final class Vessels extends Item {
     static boolean recall(ServerLevel l,Bindings.Entry e,Vec3 target){
         if(e.body()==null)return true;
         if(!(l.getEntity(e.body()) instanceof Daisojo d) || d.distanceToSqr(target)>32*32 || d.projecting())return false;
-        d.projection.recall(d,target);
+        d.projection.recall(d);
         return true;
     }
     static ItemStack combine(Player p,ItemStack bear,ItemStack cage){

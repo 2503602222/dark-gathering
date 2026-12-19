@@ -13,7 +13,8 @@ final class Projection {
     private final Doll anchor;
     private final long ready;
     private final int ticks;
-    private Vec3 destination;
+    private boolean returning;
+    private int missingTicks;
     private long finish;
     private boolean charging=true;
 
@@ -52,14 +53,14 @@ final class Projection {
             && !l.noCollision(d,box.move(0,-.8,0));
     }
     void detach(Daisojo d){entry.end(d.getUUID());}
-    void recall(Daisojo d,Vec3 target){
-        if(destination!=null)return;
+    void recall(Daisojo d){
+        if(returning)return;
         detach(d);
         d.combat.reset();
         d.setInvulnerable(true);
         d.setNoGravity(true);
         d.setDeltaMovement(Vec3.ZERO);
-        destination=target;
+        returning=true;
         finish=d.level().getGameTime()+RETURN.ticks;
         d.visual(entry.ref().spiritId(),finish,-RETURN.ticks);
     }
@@ -67,8 +68,15 @@ final class Projection {
         return anchor!=null?anchor.position().add(0,.34,0):p==null?d.position():p.position().add(0,1.1,0);
     }
     void defeated(Daisojo d,ServerLevel l){
-        recall(d,target(l.getPlayerByUUID(entry.key.playerId()),d));
+        recall(d);
         d.setHealth(d.getMaxHealth());
+    }
+    Vec3 returnTarget(Player p,Daisojo d){
+        if(entry.form()==Bindings.Form.GROUND && anchor!=null && !anchor.isRemoved())
+            return anchor.position().add(0,.34,0);
+        if(entry.dropped()!=null && ((ServerLevel)d.level()).getEntity(entry.dropped()) instanceof net.minecraft.world.entity.item.ItemEntity dropped && dropped.isAlive() && entry.ref().equals(Vessels.ref(dropped.getItem())))
+            return dropped.position().add(0,.2,0);
+        return p==null?d.position():p.position().add(0,p.getBbHeight()*.58,0);
     }
     private boolean carries(Player p){
         var inv=p.getInventory();
@@ -80,16 +88,23 @@ final class Projection {
     }
     boolean update(Daisojo d,ServerLevel l){
         long now=l.getGameTime();
-        if(destination!=null){
+        var p=l.getPlayerByUUID(entry.key.playerId());
+        if(returning){
             if(now>=finish)d.discard();
-            else RETURN.emit(l,d.position().add(0,1,0),destination,1-(finish-now)/(float)RETURN.ticks);
+            else RETURN.emit(l,d.position().add(0,1,0),returnTarget(p,d),1-(finish-now-1)/(float)RETURN.ticks);
             return false;
         }
-        var p=l.getPlayerByUUID(entry.key.playerId());
         if(!d.getUUID().equals(entry.body()) || (anchor!=null && (anchor.isRemoved() || l.getEntity(anchor.getId())!=anchor)) ||
-            (anchor==null && (p==null || !p.isAlive() || !carries(p)))){
+            (anchor==null && (p==null))){
             d.discard();return false;
         }
+        if(anchor==null && !carries(p)){
+            // A creative cursor is not present in the server's inventory menu.
+            if(!charging && entry.dropped()==null && ++missingTicks<=(p.isCreative()?600:2) && p.isAlive())return true;
+            recall(d);
+            return false;
+        }
+        missingTicks=0;
         if(!charging)return true;
         if(anchor==null && (!p.isUsingItem() || !entry.ref().equals(Vessels.ref(p.getUseItem())))){
             d.discard();return false;
