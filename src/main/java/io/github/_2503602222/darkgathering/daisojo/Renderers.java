@@ -13,7 +13,17 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 @Mod.EventBusSubscriber(modid="dark_gathering",value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class Renderers {
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(Daisojo.TYPE.get(), ctx -> new GeoEntityRenderer<Daisojo>(ctx,new Model<>("daisojo")));
+        event.registerEntityRenderer(Vessels.DOLL.get(),BearRenderer::new);
+        event.registerEntityRenderer(Daisojo.TYPE.get(), ctx -> new GeoEntityRenderer<Daisojo>(ctx,new Model<>("daisojo")){
+            @Override public net.minecraft.client.renderer.RenderType getRenderType(Daisojo d,ResourceLocation tex,
+                    net.minecraft.client.renderer.MultiBufferSource b,float partial){
+                return net.minecraft.client.renderer.RenderType.entityTranslucent(tex);
+            }
+            @Override public software.bernie.geckolib.core.object.Color getRenderColor(Daisojo d,float partial,int light){
+                float a=d.presence(partial);
+                return software.bernie.geckolib.core.object.Color.ofRGBA(255,255,255,(int)(255*a));
+            }
+        });
         event.registerEntityRenderer(Daisojo.HAND.get(), ctx -> new GeoEntityRenderer<BlackHand>(ctx,new Model<>("black_hand")));
     }
     private static final class Model<T extends Entity & GeoEntity> extends GeoModel<T> {

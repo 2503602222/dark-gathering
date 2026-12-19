@@ -2,5 +2,9 @@
   "entity.dark_gathering.daisojo": "Daisojo",
   "entity.dark_gathering.black_hand": "Black Hand",
   "death.attack.dark_gathering.grasp": "%1$s was seized by %2$s",
-  "death.attack.dark_gathering.recital": "%1$s heard the last verse of %2$s"
+  "death.attack.dark_gathering.recital": "%1$s heard the last verse of %2$s",
+  "item.dark_gathering.bear_doll": "Bear Doll",
+  "entity.dark_gathering.bear_anchor": "Bear Doll",
+  "item.dark_gathering.empty_cage": "Empty Seal Cage",
+  "item.dark_gathering.sealed_cage": "Seal Cage · Daisojo"
 }

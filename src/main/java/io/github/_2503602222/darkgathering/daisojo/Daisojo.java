@@ -26,7 +26,7 @@ public final class Daisojo extends PathfinderMob implements Graduate {
     public static final RegistryObject<EntityType<BlackHand>> HAND = ModRegistries.ENTITIES.register("black_hand",
         () -> EntityType.Builder.<BlackHand>of(BlackHand::new, MobCategory.MISC).sized(.6f,2.1f)
             .noSave().noSummon().clientTrackingRange(10).updateInterval(2).build("dark_gathering:black_hand"));
-    public static void attach(IEventBus bus) { bus.addListener(Daisojo::attributes); }
+    public static void attach(IEventBus bus) { Vessels.register(); bus.addListener(Daisojo::attributes); }
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(TYPE.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH,100)
             .add(Attributes.MOVEMENT_SPEED,0).add(Attributes.KNOCKBACK_RESISTANCE,1).build());
@@ -38,13 +38,40 @@ public final class Daisojo extends PathfinderMob implements Graduate {
     @Override public void tick() {
         super.tick();
         if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+            if(projection!=null && !projection.update(this,server))return;
             if (isAlive() && !isRemoved() && !isNoAi()) combat.tick(server);
             else combat.reset();
         }
     }
     @Override public void onRemovedFromWorld() {
         if (!level().isClientSide) combat.reset();
+        if(projection!=null)projection.detach(this);
         super.onRemovedFromWorld();
+    }
+    Projection projection;
+    @Override public boolean shouldBeSaved(){return projection==null && super.shouldBeSaved();}
+    @Override public boolean canChangeDimensions(){return projection==null && super.canChangeDimensions();}
+    @Override public void die(DamageSource source){
+        if(projection!=null && level() instanceof net.minecraft.server.level.ServerLevel l){
+            projection.defeated(this,l);
+            return;
+        }
+        super.die(source);
+    }
+    void visual(java.util.UUID spirit,long end,int duration){
+        var data=entityData.get(POSE).copy();
+        data.putUUID("Spirit",spirit);
+        data.putLong("End",end);
+        data.putInt("Span",duration);
+        entityData.set(POSE,data);
+    }
+    public boolean projecting(){return entityData.get(POSE).getInt("Span")>0;}
+    public float presence(float partial){
+        var data=entityData.get(POSE);
+        int span=data.getInt("Span");
+        if(span==0)return 1;
+        float t=net.minecraft.util.Mth.clamp(1-(data.getLong("End")-level().getGameTime()-partial)/Math.abs(span),0,1);
+        return span<0?Projection.RETURN.opacity(t):net.minecraft.util.Mth.clamp((t-.32f)*1.55f,0,1);
     }
     private long sequence;
     private static final RawAnimation REST = RawAnimation.begin().thenLoop("idle");
@@ -67,7 +94,7 @@ public final class Daisojo extends PathfinderMob implements Graduate {
         super.defineSynchedData();
         entityData.define(POSE,new CompoundTag());
     }
-    @Override public SpiritIdentity identity() { return new SpiritIdentity(getUUID(),id("daisojo")); }
+    @Override public SpiritIdentity identity() { return new SpiritIdentity(entityData.get(POSE).hasUUID("Spirit")?entityData.get(POSE).getUUID("Spirit"):getUUID(),id("daisojo")); }
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
     void chanting(boolean active) {
         CompoundTag state = entityData.get(POSE);
