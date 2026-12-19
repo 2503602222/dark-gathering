@@ -79,4 +79,34 @@ public final class SealChecks {
         t.assertTrue(restored.isRemoved() && a.getItemInHand(h).is(Vessels.FULL.get()),"ground recovery");
         t.succeed();
     }
+
+    @GameTest(template="platform")
+    public static void movingEndpoint(GameTestHelper t){
+        var l=t.getLevel();
+        var p=FakePlayerFactory.get(l,new GameProfile(UUID.randomUUID(),"FollowOwner"));
+        var b=Bindings.of(l);
+        var e=b.issue(new HoldingKey(p.getUUID(),Daisojo.id("daisojo")));
+        var anchor=Vessels.DOLL.get().create(l);
+        var monk=Daisojo.TYPE.get().create(l);
+        var pos=net.minecraft.world.phys.Vec3.atBottomCenterOf(t.absolutePos(new net.minecraft.core.BlockPos(0,4,0)));
+        anchor.setPos(pos);
+        b.move(e,Bindings.Form.GROUND,anchor.getUUID());
+        var effect=new Projection(e,anchor,l);
+        p.setPos(pos.add(2,0,0));
+        t.assertTrue(effect.returnTarget(p,monk).x==pos.x,"ground death");
+        b.move(e,Bindings.Form.CAGE,null);
+        t.assertTrue(effect.returnTarget(p,monk).x==p.getX(),"cage still targets anchor");
+        p.setPos(pos.add(4,0,0));
+        t.assertTrue(effect.returnTarget(p,monk).x==p.getX(),"stale player position");
+        b.move(e,Bindings.Form.HAND,null);
+        var drop=new net.minecraft.world.entity.item.ItemEntity(l,pos.x,pos.y,pos.z,Vessels.stack(Vessels.BEAR.get(),e,-1));
+        l.addFreshEntity(drop);
+        drop.setPos(pos.add(1,0,0));
+        t.assertTrue(effect.returnTarget(p,monk).x==drop.getX(),"toss not tracked");
+        drop.setPos(pos.add(2,0,0));
+        t.assertTrue(effect.returnTarget(p,monk).x==drop.getX(),"stale drop");
+        drop.discard();
+        t.assertTrue(effect.returnTarget(p,monk).x==p.getX(),"pickup");
+        t.succeed();
+    }
 }

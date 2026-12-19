@@ -12,20 +12,22 @@ import net.minecraftforge.fml.common.Mod;
 public final class CreativeClicks {
     @SubscribeEvent public static void click(ScreenEvent.MouseButtonPressed.Pre event){
         if(event.getButton()!=1 || !(event.getScreen() instanceof CreativeModeInventoryScreen screen))return;
+        if(handle(screen,screen.getSlotUnderMouse()))event.setCanceled(true);
+    }
+    public static boolean handle(CreativeModeInventoryScreen screen,net.minecraft.world.inventory.Slot slot){
         var p=Minecraft.getInstance().player;
-        var slot=screen.getSlotUnderMouse();
-        if(p==null || !p.isCreative() || slot==null || slot.container!=p.getInventory())return;
+        if(p==null || !p.isCreative() || slot==null || slot.container!=p.getInventory())return false;
         // Creative's inventory tab wraps inventoryMenu slots; resolve by actual stack identity.
         var here=slot.getItem();
         var cursor=screen.getMenu().getCarried();
         if(!(here.is(Vessels.BEAR.get()) && cursor.is(Vessels.EMPTY.get()) ||
-             here.is(Vessels.EMPTY.get()) && cursor.is(Vessels.BEAR.get())))return;
+             here.is(Vessels.EMPTY.get()) && cursor.is(Vessels.BEAR.get())))return false;
         for(int i=0;i<p.getInventory().getContainerSize();i++){
             if(p.getInventory().getItem(i)!=here)continue;
-            event.setCanceled(true);
             screen.getMenu().setCarried(ItemStack.EMPTY);
             new CreativeSeal(i,cursor.copy()).send();
-            return;
+            return true;
         }
+        return false;
     }
 }

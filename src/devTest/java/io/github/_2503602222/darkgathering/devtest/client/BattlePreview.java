@@ -54,6 +54,24 @@ public final class BattlePreview {
             return;
         }
         var server=mc.getSingleplayerServer();
+        if(stage==12 && mc.screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen gui){
+            var inv=mc.player.getInventory();
+            if(++time==8){
+                var slots=gui.getMenu().slots;
+                var cage=slots.stream().filter(s->s.container==inv && s.getItem().is(Vessels.EMPTY.get())).findFirst().orElseThrow();
+                var bear=slots.stream().filter(s->s.container==inv && s.getItem().is(Vessels.BEAR.get())).findFirst().orElseThrow();
+                gui.mouseClicked(gui.getGuiLeft()+cage.x+5,gui.getGuiTop()+cage.y+5,0);
+                gui.mouseReleased(gui.getGuiLeft()+cage.x+5,gui.getGuiTop()+cage.y+5,0);
+                require(gui.getMenu().getCarried().is(Vessels.EMPTY.get()),"creative pickup");
+                require(CreativeClicks.handle(gui,bear),"creative dispatch");
+            }
+            if(time>26){
+                require(gui.getMenu().getCarried().isEmpty() && mc.player.getMainHandItem().is(Vessels.FULL.get()),"creative sync");
+                mc.player.closeContainer();
+                stage=13;time=0;
+            }
+            return;
+        }
         if (!opening || server==null || mc.level==null || mc.player==null || mc.screen!=null) return;
         if (!spawned) {
             spawned=true;
@@ -71,7 +89,7 @@ public final class BattlePreview {
             });
             return;
         }
-        if(stage==6 || stage==8){
+        if(stage==6 || stage==8 || stage==11 || stage==14 || stage==17){
             boolean hold=mc.player.getMainHandItem().is(Vessels.BEAR.get()) &&
                 mc.level.getEntitiesOfClass(Daisojo.class,mc.player.getBoundingBox().inflate(16)).stream().allMatch(Daisojo::projecting);
             mc.options.keyUse.setDown(hold);
@@ -104,8 +122,18 @@ public final class BattlePreview {
         if(stage==7 && !bodies.isEmpty())return;
         if(stage==8 && (bodies.isEmpty() || bodies.get(0).projecting()))return;
         if(stage==9 && !bodies.isEmpty())return;
-        if(stage==10){
-            System.out.println("DG_PREVIEW_OK ground release cage extraction held defeat redeploy inventory return right-click");
+        if(stage==11){
+            if(bodies.isEmpty() || bodies.get(0).projecting())return;
+            time=0;stage=12;
+            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            return;
+        }
+        if(stage==14 && (bodies.isEmpty() || bodies.get(0).projecting()))return;
+        if(stage==15 && !bodies.isEmpty())return;
+        if(stage==17 && (bodies.isEmpty() || bodies.get(0).projecting()))return;
+        if(stage==18){
+            if(!bodies.isEmpty())return;
+            System.out.println("DG_PREVIEW_OK ground release cage extraction held defeat redeploy inventory return right-click creative-sync air drop");
             mc.stop();return;
         }
 
@@ -159,6 +187,19 @@ public final class BattlePreview {
                 menu.clicked(empty<9?36+empty:empty,0,net.minecraft.world.inventory.ClickType.PICKUP,p);
                 menu.clicked(36+inv.selected,1,net.minecraft.world.inventory.ClickType.PICKUP,p);
                 require(menu.getCarried().isEmpty() && p.getMainHandItem().is(Vessels.FULL.get()) && inv.getItem(empty).isEmpty(),"cursor duplication");
+            }
+            if(step==10 || step==13){
+                require(p.getMainHandItem().is(Vessels.FULL.get()),"creative cage server");
+                use(p);
+            }
+            if(step==14){
+                cage(p);
+                use(p);
+                require(p.getMainHandItem().is(Vessels.FULL.get()),"single hand recovery");
+            }
+            if(step==16)use(p);
+            if(step==17){
+                require(p.drop(false),"toss");
             }
             stage=step+1;
         });

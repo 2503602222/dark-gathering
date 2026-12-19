@@ -18,7 +18,7 @@ final class Projection {
     private long finish;
     private boolean charging=true;
 
-    private Projection(Bindings.Entry e,Doll doll,ServerLevel l){
+    Projection(Bindings.Entry e,Doll doll,ServerLevel l){
         entry=e;anchor=doll;
         ticks=ReleaseSettings.FILE.get().duration(e.key.graduateType());
         ready=l.getGameTime()+ticks;
