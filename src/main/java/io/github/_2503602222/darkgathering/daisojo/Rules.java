@@ -15,9 +15,11 @@ public record Rules(double chantRadius,double verticalRange,List<Stage> execute,
     static final GraduateFile<Rules> FILE=new GraduateFile<>("daisojo",DEFAULT,Rules::parse);
     static int ticks(double seconds) { return (int)Math.round(seconds*20); }
     int interval() { return ticks(handIntervalSeconds); }
-    int duration() { return Math.min(66,interval()); }
-    // v0.5: 20 ticks extension + 11 ticks to the fully closed grip.
-    int impact() { return (duration()*31+65)/66; }
+    static final int STRIKE_TICKS=20;
+    static final int GRIP_TICK=10;
+    int duration() { return Math.min(STRIKE_TICKS,interval()); }
+    static int impactAt(int duration) { return (duration*GRIP_TICK+STRIKE_TICKS-1)/STRIKE_TICKS; }
+    int impact() { return impactAt(duration()); }
     double threshold(long elapsed) {
         double hp=0;
         for (Stage s:execute) if (elapsed>=ticks(s.seconds)) hp=s.hp;

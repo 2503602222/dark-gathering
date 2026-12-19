@@ -21,7 +21,8 @@ public final class Renderers {
         Model(String key) {
             geo=Daisojo.id("geo/"+key+".geo.json");
             texture=Daisojo.id("textures/entity/"+key+".png");
-            animation=Daisojo.id("animations/"+key+".animation.json");
+            String motion=key.equals("black_hand") ? "black_hand_strike" : key;
+            animation=Daisojo.id("animations/"+motion+".animation.json");
         }
         @Override public ResourceLocation getModelResource(T e) { return geo; }
         @Override public ResourceLocation getTextureResource(T e) { return texture; }

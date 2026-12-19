@@ -15,7 +15,8 @@ class RulesTest {
             assertEquals(t==800?10:t==1000?20:t==1200?30:t>1200 && t%200==0?10:0,r.pulse(t));
         }
         assertEquals(60,r.interval());
-        assertEquals(29,r.impact());
+        assertEquals(10,r.impact());
+        assertEquals(20,r.duration());
     }
 
     @Test void transaction(@TempDir Path dir) throws Exception {

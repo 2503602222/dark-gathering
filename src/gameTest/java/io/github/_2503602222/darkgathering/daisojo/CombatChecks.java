@@ -96,14 +96,18 @@ public final class CombatChecks {
         c.update(level,0,r);
         t.assertTrue(c.visualCount()==32,"visual cap");
         leaving.setPos(monk.getX()+3,monk.getY(),monk.getZ());
-        for(int i=1;i<29;i++) c.update(level,i,r);
+        for(int i=1;i<10;i++) c.update(level,i,r);
         t.assertTrue(targets.get(0).getHealth()==30,"early hit");
-        c.update(level,29,r);
-        c.update(level,30,r);
+        c.update(level,10,r);
+        c.update(level,11,r);
         for(var e:targets) t.assertTrue(e.getHealth()==20,"missed or duplicate grasp");
         t.assertTrue(monk.getHealth()==100 && other.getHealth()==90,"faction/self filter");
         t.assertTrue(outside.getHealth()==25 && leaving.getHealth()==30,"range or movement");
-        for(int i=31;i<=89;i++) c.update(level,i,r);
+        for(int i=12;i<=59;i++) {
+            c.update(level,i,r);
+            if (i>=20) t.assertTrue(c.visualCount()==0,"hand lingered between volleys");
+        }
+        for(int i=60;i<=89;i++) c.update(level,i,r);
         for(var e:targets) t.assertTrue(e.getHealth()==10,"second wave");
         System.out.println("DG metrics 64 cows plus graduate, 90 updates, 32 visual cap: "+(System.nanoTime()-start)/1000000.0+" ms");
         c.reset();

@@ -1,7 +1,7 @@
-name: Graduate attributes V1.1
+name: Daisojo grasp V1.2
 on:
   push:
-    branches: [test/daisojo-attributes-v1-1]
+    branches: [test/daisojo-black-hand-v1-2]
 permissions:
   contents: read
 jobs:
@@ -16,17 +16,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: false
       - name: Build on Forge 47.3.0
         run: |
-          bash gradlew --no-daemon clean assemble
-          jar tf build/libs/*.jar | grep 'GraduateStats.class'
+          bash gradlew --no-daemon clean jar reobfJar
+          jar tf build/libs/*.jar | grep 'GraspImpulse.class'
       - uses: actions/upload-artifact@v4
         with:
-          name: Daisojo-V1.1
+          name: Daisojo-V1.2
           path: |
             build/libs/*.jar
-            examples/daisojo.json
           if-no-files-found: error

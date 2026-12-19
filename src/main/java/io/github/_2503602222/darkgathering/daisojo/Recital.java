@@ -93,7 +93,8 @@ final class Recital {
             }
             if (!e.isAlive() || e.isRemoved()) continue;
             if (scanHands && Targets.within(self,e,h.handRadius(),h.verticalRange())) {
-                if (hit && locked.contains(e.getUUID()) && damage(e,GRASP,(float)h.handDamage())) lastHits++;
+                if (hit && locked.contains(e.getUUID()) &&
+                    GraspImpulse.withoutKnockback(e,() -> damage(e,GRASP,(float)h.handDamage()))) lastHits++;
                 if (launchNow) casts.add(e);
             }
             if (inside && e.isAlive() && !e.isRemoved()) count++;
