@@ -61,7 +61,7 @@ final class BearRenderer extends EntityRenderer<Doll> {
             p.pushPose();
             p.translate(x,y,z);
             p.scale((float)w*2,(float)h*2,(float)depth*2);
-            UNIT.render(p,buf.getBuffer(RenderType.entityCutout((rgb&0x1000000)!=0?IRON:CLOTH)),
+            UNIT.render(p,buf.getBuffer((rgb&0x2000000)!=0?RenderType.eyes(CLOTH):RenderType.entityCutout((rgb&0x1000000)!=0?IRON:CLOTH)),
                 (rgb&0x2000000)!=0?LightTexture.FULL_BRIGHT:light,OverlayTexture.NO_OVERLAY,
                 (rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f,1);
             p.popPose();

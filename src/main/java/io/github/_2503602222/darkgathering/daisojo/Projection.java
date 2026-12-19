@@ -98,8 +98,8 @@ final class Projection {
             float t=1-(ready-now)/(float)ticks;
             var src=target(p,d);
             var v=src.lerp(d.position().add(0,1,0),t);
-            l.sendParticles(ParticleTypes.SQUID_INK,v.x,v.y+.6*Math.sin(t*Math.PI),v.z,7,.17,.23,.17,.018);
-            l.sendParticles(ParticleTypes.SMOKE,src.x,src.y,src.z,4,.18,.12,.18,.04);
+            l.sendParticles(ParticleTypes.SQUID_INK,v.x,v.y+.6*Math.sin(t*Math.PI),v.z,3,.25,.21,.25,.018);
+            l.sendParticles(ParticleTypes.SMOKE,src.x,src.y,src.z,2,.31,.12,.31,.04);
             if(t<.3)l.sendParticles(ParticleTypes.ENCHANT,src.x,src.y,src.z,5,.36,.3,.36,.1);
             return false;
         }

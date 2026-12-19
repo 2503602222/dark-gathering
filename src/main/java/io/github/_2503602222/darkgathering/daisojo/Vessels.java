@@ -53,7 +53,7 @@ public final class Vessels extends Item {
     }
     static void msg(Player p,String message){p.displayClientMessage(Component.literal(message),true);}
     @Override public int getUseDuration(ItemStack s){return 72000;}
-    @Override public UseAnim getUseAnimation(ItemStack s){return UseAnim.BOW;}
+    @Override public UseAnim getUseAnimation(ItemStack s){return UseAnim.NONE;}
     @Override public InteractionResultHolder<ItemStack> use(Level level,Player p,InteractionHand h){
         ItemStack s=p.getItemInHand(h);
         if(level instanceof ServerLevel l){

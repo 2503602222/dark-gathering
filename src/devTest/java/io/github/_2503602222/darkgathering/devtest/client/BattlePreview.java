@@ -99,12 +99,13 @@ public final class BattlePreview {
             if(time==10)capture(mc,"return");
             if(!bodies.isEmpty() || !dolls.isEmpty())return;
         }
+        if(stage==6 && time==25)capture(mc,"held");
         if(stage==6 && (bodies.isEmpty() || bodies.get(0).projecting()))return;
         if(stage==7 && !bodies.isEmpty())return;
         if(stage==8 && (bodies.isEmpty() || bodies.get(0).projecting()))return;
-        if(stage==9){
-            if(!bodies.isEmpty())return;
-            System.out.println("DG_PREVIEW_OK ground release cage extraction held defeat redeploy inventory return");
+        if(stage==9 && !bodies.isEmpty())return;
+        if(stage==10){
+            System.out.println("DG_PREVIEW_OK ground release cage extraction held defeat redeploy inventory return right-click");
             mc.stop();return;
         }
 
@@ -147,6 +148,17 @@ public final class BattlePreview {
                     use(p);
                     require(p.getMainHandItem().is(Vessels.FULL.get()) && p.getOffhandItem().isEmpty(),"inventory seal");
                 }
+            }
+            if(step==9){
+                use(p);
+                var inv=p.getInventory();
+                int empty=-1;
+                for(int j=0;j<36;j++)if(inv.getItem(j).is(Vessels.EMPTY.get()))empty=j;
+                require(empty>=0,"empty cage after second return");
+                var menu=p.inventoryMenu;
+                menu.clicked(empty<9?36+empty:empty,0,net.minecraft.world.inventory.ClickType.PICKUP,p);
+                menu.clicked(36+inv.selected,1,net.minecraft.world.inventory.ClickType.PICKUP,p);
+                require(menu.getCarried().isEmpty() && p.getMainHandItem().is(Vessels.FULL.get()) && inv.getItem(empty).isEmpty(),"cursor duplication");
             }
             stage=step+1;
         });
