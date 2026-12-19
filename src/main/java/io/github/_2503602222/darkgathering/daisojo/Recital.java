@@ -37,6 +37,8 @@ final class Recital {
         locked.clear();
         wave=null;
     }
+    // Section removal iterates live entity lists. Let transient hands expire on their own tick.
+    void unloaded() { visuals.clear(); reset(); }
     void reset() {
         stopChant();
         clearWave();

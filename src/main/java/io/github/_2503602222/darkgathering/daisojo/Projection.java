@@ -36,7 +36,10 @@ final class Projection {
         d.setInvulnerable(true);
         d.setNoGravity(true);
         d.visual(e.ref().spiritId(),d.projection.ready,d.projection.ticks);
-        if(level.addFreshEntity(d))return true;
+        if(level.addFreshEntity(d)){
+            if(doll==null)Bindings.of(level).renewHeld(e,d.getUUID());
+            return true;
+        }
         e.end(d.getUUID());
         return false;
     }

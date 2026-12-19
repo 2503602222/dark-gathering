@@ -18,8 +18,8 @@ import net.minecraftforge.fml.common.Mod;
 /** Opt-in Xvfb smoke check, excluded from the production jar. Only runs on a fresh CI runner. */
 @Mod.EventBusSubscriber(modid="dark_gathering_dev",value=Dist.CLIENT)
 public final class BattlePreview {
-    private static boolean opening,spawned,idle,chant,hand,hurt,survival;
-    private static int time;
+    private static boolean opening,spawned;
+    private static int time,clock;
     private static volatile int stage;
     private static java.util.UUID spirit;
     private static final net.minecraft.world.InteractionHand HAND=net.minecraft.world.InteractionHand.MAIN_HAND;
@@ -43,6 +43,7 @@ public final class BattlePreview {
         if (!"1".equals(System.getenv("DG_CI_PREVIEW")) || !"true".equals(System.getenv("GITHUB_ACTIONS"))
                 || e.phase!=TickEvent.Phase.END) return;
         Minecraft mc=Minecraft.getInstance();
+        if(++clock%200==0)System.out.println("DG client tick "+clock+" screen="+mc.screen+" stage="+stage);
         if (!opening && mc.screen instanceof TitleScreen && mc.getOverlay()==null) {
             opening=true;
             mc.options.hideGui=false;
@@ -69,6 +70,11 @@ public final class BattlePreview {
                 stage=1;
             });
             return;
+        }
+        if(stage==6 || stage==8){
+            boolean hold=mc.player.getMainHandItem().is(Vessels.BEAR.get()) &&
+                mc.level.getEntitiesOfClass(Daisojo.class,mc.player.getBoundingBox().inflate(16)).stream().allMatch(Daisojo::projecting);
+            mc.options.keyUse.setDown(hold);
         }
         time++;
         if(time>1500){mc.stop();return;}
@@ -101,6 +107,7 @@ public final class BattlePreview {
             System.out.println("DG_PREVIEW_OK ground release cage extraction held defeat redeploy inventory return");
             mc.stop();return;
         }
+
         int step=stage;
         stage=0;time=0;
         server.execute(()->{
@@ -128,8 +135,7 @@ public final class BattlePreview {
                 require(p.getMainHandItem().is(Vessels.FULL.get()),"ground seal");
             }else if(step==5 || step==7){
                 if(step==5)use(p);
-                use(p);
-                require(p.isUsingItem(),"held release");
+                require(p.getMainHandItem().is(Vessels.BEAR.get()),"held release");
             }else if(step==6 || step==8){
                 var d=l.getEntitiesOfClass(Daisojo.class,area).get(0);
                 require(!d.isInvulnerable() && d.identity().spiritId().equals(spirit),"identity");

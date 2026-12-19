@@ -63,12 +63,19 @@ public final class Bindings extends SavedData implements SealLedger {
         setDirty();
         return insert(new Entry(k,new SealReference(world,UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),0),Form.CAGE,null));
     }
-    public void move(Entry e,Form next,UUID anchor){
-        if(e!=get(e.key) || e.body!=null || (next==Form.GROUND)!=(anchor!=null)) throw new IllegalStateException("Invalid seal move");
+    public void renewHeld(Entry e,UUID projection){
+        if(e!=get(e.key) || e.form!=Form.HAND || !projection.equals(e.body)) throw new IllegalStateException("Invalid projection");
+        rotate(e);
+    }
+    private void rotate(Entry e){
         var r=e.ref;
         e.ref=new SealReference(world,r.spiritId(),r.containerId(),UUID.randomUUID(),r.epoch()+1);
-        e.form=next; e.anchor=anchor;
         setDirty();
+    }
+    public void move(Entry e,Form next,UUID anchor){
+        if(e!=get(e.key) || e.body!=null || (next==Form.GROUND)!=(anchor!=null)) throw new IllegalStateException("Invalid seal move");
+        rotate(e);
+        e.form=next; e.anchor=anchor;
     }
     @Override public CompoundTag save(CompoundTag out){
         out.putUUID("World",world);

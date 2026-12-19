@@ -72,6 +72,7 @@ public final class Vessels extends Item {
                 return InteractionResultHolder.consume(stack(BEAR.get(),e,-1));
             }
             if(s.is(BEAR.get()) && e.form()==HAND && e.body()==null && Projection.start(l,p,e,null)){
+                s.getOrCreateTag().put("Bond",e.ref().toTag());
                 s.getOrCreateTag().putInt("Stage",1);
                 p.startUsingItem(h);
                 return InteractionResultHolder.consume(s);
@@ -79,8 +80,15 @@ public final class Vessels extends Item {
             msg(p,"请检查背包空位、前方空间和玩偶状态。");
             return InteractionResultHolder.fail(s);
         }
-        if(s.is(BEAR.get()))p.startUsingItem(h);
+        if(s.is(BEAR.get()) && s.hasTag() && s.getTag().getInt("Stage")==0)p.startUsingItem(h);
         return InteractionResultHolder.success(s);
+    }
+    @Override public void onUseTick(Level level,LivingEntity user,ItemStack stack,int remaining){
+        if(level instanceof ServerLevel l && user instanceof Player player){
+            var e=Bindings.of(l).find(ref(stack));
+            if(!owns(player,e) || e.body()==null || !(l.getEntity(e.body()) instanceof Daisojo d) || !d.projecting())
+                player.stopUsingItem();
+        }
     }
     @Override public void inventoryTick(ItemStack s,Level level,Entity holder,int slot,boolean selected){
         if(level instanceof ServerLevel l && s.is(BEAR.get()) && s.hasTag()){

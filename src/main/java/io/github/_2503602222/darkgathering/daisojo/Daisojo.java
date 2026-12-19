@@ -44,7 +44,7 @@ public final class Daisojo extends PathfinderMob implements Graduate {
         }
     }
     @Override public void onRemovedFromWorld() {
-        if (!level().isClientSide) combat.reset();
+        if (!level().isClientSide) combat.unloaded();
         if(projection!=null)projection.detach(this);
         super.onRemovedFromWorld();
     }
