@@ -20,7 +20,7 @@ public final class SealChecks {
     public static void persistence(GameTestHelper t){
         var l=t.getLevel();
         var b=Bindings.of(l);
-        var k=new HoldingKey(UUID.randomUUID(),Daisojo.id("daisojo"));
+        var k=new HoldingKey(Daisojo.id("test_persistence"));
         var e=b.issue(k);
         var r=e.ref();
         var id=UUID.randomUUID();
@@ -50,13 +50,13 @@ public final class SealChecks {
         var a=FakePlayerFactory.get(l,new GameProfile(UUID.randomUUID(),"SealOwner"));
         var other=FakePlayerFactory.get(l,new GameProfile(UUID.randomUUID(),"OtherOwner"));
         var b=Bindings.of(l);
-        var e=b.issue(new HoldingKey(a.getUUID(),Daisojo.id("daisojo")));
+        var e=b.issue(new HoldingKey(Daisojo.id("daisojo")));
         b.move(e,Bindings.Form.HAND,null);
         var bear=Vessels.stack(Vessels.BEAR.get(),e,-1);
         var cage=new ItemStack(Vessels.EMPTY.get());
         var copy=bear.copy();
-        t.assertTrue(Vessels.combine(other,bear,cage).isEmpty(),"transfer");
-        var full=Vessels.combine(a,bear,cage);
+        t.assertTrue(b.issue(new HoldingKey(Daisojo.id("daisojo")))==null,"second player duplicate");
+        var full=Vessels.combine(other,bear,cage);
         t.assertTrue(!full.isEmpty() && bear.isEmpty() && Vessels.combine(a,copy,cage).isEmpty(),"double cage");
         b.move(e,Bindings.Form.HAND,null);
         var pos=net.minecraft.world.phys.Vec3.atBottomCenterOf(t.absolutePos(new net.minecraft.core.BlockPos(0,4,0)));
@@ -73,10 +73,8 @@ public final class SealChecks {
         t.assertTrue(l.addFreshEntity(restored) && restored.ref.equals(e.ref()),"anchor reload");
         other.setItemInHand(h,cage);
         restored.interact(other,h);
-        t.assertTrue(!restored.isRemoved(),"stolen anchor");
-        a.setItemInHand(h,cage.copy());
-        restored.interact(a,h);
-        t.assertTrue(restored.isRemoved() && a.getItemInHand(h).is(Vessels.FULL.get()),"ground recovery");
+        t.assertTrue(restored.isRemoved() && other.getItemInHand(h).is(Vessels.FULL.get()),"other player ground recovery");
+        t.assertTrue(Vessels.ref(other.getItemInHand(h)).spiritId().equals(e.ref().spiritId()),"different identity");
         t.succeed();
     }
 
@@ -85,7 +83,7 @@ public final class SealChecks {
         var l=t.getLevel();
         var p=FakePlayerFactory.get(l,new GameProfile(UUID.randomUUID(),"FollowOwner"));
         var b=Bindings.of(l);
-        var e=b.issue(new HoldingKey(p.getUUID(),Daisojo.id("daisojo")));
+        var e=b.issue(new HoldingKey(Daisojo.id("test_endpoint")));
         var anchor=Vessels.DOLL.get().create(l);
         var monk=Daisojo.TYPE.get().create(l);
         var pos=net.minecraft.world.phys.Vec3.atBottomCenterOf(t.absolutePos(new net.minecraft.core.BlockPos(0,4,0)));
@@ -107,6 +105,34 @@ public final class SealChecks {
         t.assertTrue(effect.returnTarget(p,monk).x==drop.getX(),"stale drop");
         drop.discard();
         t.assertTrue(effect.returnTarget(p,monk).x==p.getX(),"pickup");
+        t.succeed();
+    }
+
+    @GameTest(template="platform")
+    public static void legacySlots(GameTestHelper t){
+        var old=new Bindings();
+        var key=new HoldingKey(Daisojo.id("daisojo"));
+        var e=old.issue(key);
+        old.move(e,Bindings.Form.HAND,null);
+        var nbt=old.save(new CompoundTag());
+        nbt.remove("Version");
+        var slots=nbt.getList("Slots",10);
+        slots.getCompound(0).putUUID("Owner",UUID.randomUUID());
+        var single=Bindings.load(nbt);
+        t.assertTrue(single.isCurrent(e.ref()) && single.get(key).form()==Bindings.Form.HAND,"old save changed");
+        var other=slots.getCompound(0).copy();
+        other.putUUID("Owner",UUID.randomUUID());
+        other.putUUID("spirit",UUID.randomUUID());
+        other.putUUID("container",UUID.randomUUID());
+        other.putUUID("credential",UUID.randomUUID());
+        other.putLong("epoch",0);
+        slots.add(0,other);
+        var merged=Bindings.load(nbt);
+        var saved=merged.save(new CompoundTag());
+        t.assertTrue(saved.getList("Slots",10).size()==1 && !saved.getList("Slots",10).getCompound(0).contains("Owner"),"owner retained");
+        t.assertTrue(saved.getList("ArchivedSlots",10).getCompound(0).equals(other),"legacy loss");
+        var again=Bindings.load(saved);
+        t.assertTrue(again.isCurrent(e.ref()) && !again.isCurrent(SealReference.read(other).orElseThrow()) && again.issue(key)==null,"duplicate after reload");
         t.succeed();
     }
 }

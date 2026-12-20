@@ -8,9 +8,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.phys.AABB;
 import java.util.*;
+import io.github._2503602222.darkgathering.combat.SkillTargets;
 
 /** One global chant and one independent volley clock, owned by the server-side graduate. */
 final class Recital {
+    static final SkillTargets CHANT_TARGETS=SkillTargets.DEFAULT, HAND_TARGETS=SkillTargets.EXCLUDE_PLAYERS;
     static final int VISUAL_LIMIT=32;
     private static final ResourceKey<DamageType> VOICE=ResourceKey.create(Registries.DAMAGE_TYPE,Daisojo.id("recital"));
     private static final ResourceKey<DamageType> GRASP=ResourceKey.create(Registries.DAMAGE_TYPE,Daisojo.id("grasp"));
@@ -84,7 +86,7 @@ final class Recital {
         if (hit) { struck=true; lastHits=0; }
         for (var e:nearby) {
             if (!self.isAlive() || self.isRemoved()) break;
-            boolean inside=Targets.within(self,e,c.chantRadius(),c.verticalRange());
+            boolean inside=CHANT_TARGETS.allows(e) && Targets.within(self,e,c.chantRadius(),c.verticalRange());
             if (inside && (threshold>0 || percent>0)) {
                 if (Targets.boss(e,c)) {
                     if (percent>0 && damage(e,VOICE,(float)(e.getMaxHealth()*percent/100))) pulses++;
@@ -94,7 +96,7 @@ final class Recital {
                 }
             }
             if (!e.isAlive() || e.isRemoved()) continue;
-            if (scanHands && Targets.within(self,e,h.handRadius(),h.verticalRange())) {
+            if (scanHands && HAND_TARGETS.allows(e) && Targets.within(self,e,h.handRadius(),h.verticalRange())) {
                 if (hit && locked.contains(e.getUUID()) &&
                     GraspImpulse.withoutKnockback(e,() -> damage(e,GRASP,(float)h.handDamage()))) lastHits++;
                 if (launchNow) casts.add(e);

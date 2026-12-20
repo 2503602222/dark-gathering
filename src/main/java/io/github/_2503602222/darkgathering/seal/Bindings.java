@@ -36,6 +36,7 @@ public final class Bindings extends SavedData implements SealLedger {
         }
         public void end(UUID id) { if(id.equals(body)) body=null; }
     }
+    private ListTag archive=new ListTag();
     private UUID world=UUID.randomUUID();
     private final Map<HoldingKey,Entry> slots=new HashMap<>();
     private final Map<UUID,Entry> spirits=new HashMap<>();
@@ -86,23 +87,38 @@ public final class Bindings extends SavedData implements SealLedger {
         ListTag list=new ListTag();
         for(Entry e:slots.values()){
             var t=e.ref.toTag();
-            t.putUUID("Owner",e.key.playerId());
+
             t.putString("Kind",e.key.graduateType().toString());
             t.putString("Form",e.form.name());
             if(e.anchor!=null)t.putUUID("Anchor",e.anchor);
             list.add(t);
         }
+        out.putInt("Version",2);
         out.put("Slots",list);
+        out.put("ArchivedSlots",archive.copy());
         return out;
     }
     public static Bindings load(CompoundTag in){
         Bindings b=new Bindings();
         b.world=in.getUUID("World");
-        for(Tag tag:in.getList("Slots",Tag.TAG_COMPOUND)){
-            CompoundTag t=(CompoundTag)tag;
-            b.insert(new Entry(new HoldingKey(t.getUUID("Owner"),new ResourceLocation(t.getString("Kind"))),
-                SealReference.read(t).orElseThrow(),Form.valueOf(t.getString("Form")),t.hasUUID("Anchor")?t.getUUID("Anchor"):null));
+        b.archive=in.getList("ArchivedSlots",Tag.TAG_COMPOUND).copy();
+        // Sort before selecting so old HashMap order never decides the surviving identity.
+        var rows=new ArrayList<CompoundTag>();
+        for(Tag tag:in.getList("Slots",Tag.TAG_COMPOUND))rows.add((CompoundTag)tag);
+        rows.sort(Comparator.<CompoundTag>comparingLong(t->t.getLong("epoch")).reversed()
+            .thenComparing(t->t.getUUID("spirit").toString()));
+        for(var t:rows){
+            var key=new HoldingKey(new ResourceLocation(t.getString("Kind")));
+            var r=SealReference.read(t).orElseThrow();
+            if(b.slots.containsKey(key) || b.spirits.containsKey(r.spiritId())){
+                b.archive.add(t.copy());
+                com.mojang.logging.LogUtils.getLogger().warn("Duplicate legacy {} archived: {}",key,r.spiritId());
+                b.setDirty();
+                continue;
+            }
+            b.insert(new Entry(key,r,Form.valueOf(t.getString("Form")),t.hasUUID("Anchor")?t.getUUID("Anchor"):null));
         }
+        if(in.getInt("Version")<2)b.setDirty();
         return b;
     }
 }

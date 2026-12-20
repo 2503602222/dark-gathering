@@ -36,15 +36,15 @@ public final class Vessels extends Item {
     static SealReference ref(ItemStack s){
         return s.getCount()==1 && s.hasTag()?SealReference.read(s.getTag().getCompound("Bond")).orElse(null):null;
     }
-    static boolean owns(Player p,Bindings.Entry e){
-        return e!=null && e.key.equals(new HoldingKey(p.getUUID(),Daisojo.id("daisojo"))) && !p.isSpectator() && p.isAlive();
+    static boolean canUse(Player p,Bindings.Entry e){
+        return e!=null && e.key.equals(new HoldingKey(Daisojo.id("daisojo"))) && !p.isSpectator() && p.isAlive();
     }
     static int kit(ServerPlayer p,boolean replace){
         Bindings b=Bindings.of(p.serverLevel());
-        var key=new HoldingKey(p.getUUID(),Daisojo.id("daisojo"));
+        var key=new HoldingKey(Daisojo.id("daisojo"));
         var e=b.get(key);
         if(p.getInventory().getFreeSlot()<0 || (e!=null && (!replace || e.body()!=null))){
-            msg(p,"需要空位，且不能重复领取或回收出战中的个体。");return 0;
+            msg(p,"请预留空位。同一存档只能领取一只僧正，出战时无法补发。");return 0;
         }
         if(e==null)e=b.issue(key);
         else b.move(e,CAGE,null);
@@ -63,13 +63,13 @@ public final class Vessels extends Item {
                 var other=p.getItemInHand(h==InteractionHand.MAIN_HAND?InteractionHand.OFF_HAND:InteractionHand.MAIN_HAND);
                 ItemStack out=combine(p,other,s);
                 if(out.isEmpty()){
-                    // A single owner can have only one active bear. Never consume a resting doll implicitly.
+                    // Only one active bear exists per save. Never consume a resting doll implicitly.
                     var inv=p.getInventory();
                     for(int i=0;i<inv.getContainerSize();i++){
                         var candidate=inv.getItem(i);
                         if(!candidate.is(BEAR.get()))continue;
                         var bond=b.find(ref(candidate));
-                        if(!owns(p,bond) || bond.body()==null)continue;
+                        if(!canUse(p,bond) || bond.body()==null)continue;
                         out=combine(p,candidate,s);
                         if(!out.isEmpty())break;
                     }
@@ -80,7 +80,7 @@ public final class Vessels extends Item {
                 }
                 return InteractionResultHolder.consume(out);
             }
-            if(!owns(p,e)){msg(p,"玩偶凭据失效或不属于你。");return InteractionResultHolder.fail(s);}
+            if(!canUse(p,e)){msg(p,"玩偶凭据已失效。");return InteractionResultHolder.fail(s);}
             if(s.is(FULL.get()) && e.form()==CAGE && p.getInventory().getFreeSlot()>=0){
                 b.move(e,HAND,null);
                 p.getInventory().add(stack(EMPTY.get(),null,l.getGameTime()));
@@ -101,7 +101,7 @@ public final class Vessels extends Item {
     @Override public void onUseTick(Level level,LivingEntity user,ItemStack stack,int remaining){
         if(level instanceof ServerLevel l && user instanceof Player player){
             var e=Bindings.of(l).find(ref(stack));
-            if(!owns(player,e) || e.body()==null || !(l.getEntity(e.body()) instanceof Daisojo d) || !d.projecting())
+            if(!canUse(player,e) || e.body()==null || !(l.getEntity(e.body()) instanceof Daisojo d) || !d.projecting())
                 player.stopUsingItem();
         }
     }
@@ -126,7 +126,7 @@ public final class Vessels extends Item {
         var s=p.getItemInHand(h);
         var b=Bindings.of(l);
         var e=b.find(ref(s));
-        if(!s.is(BEAR.get()) || !owns(p,e) || e.form()!=HAND || e.body()!=null || p.level()!=l || p.distanceToSqr(pos)>36)return null;
+        if(!s.is(BEAR.get()) || !canUse(p,e) || e.form()!=HAND || e.body()!=null || p.level()!=l || p.distanceToSqr(pos)>36)return null;
         Doll doll=DOLL.get().create(l);
         doll.moveTo(pos.x,pos.y,pos.z,p.getYRot()+180,0);
         if(!l.noCollision(doll) || !l.getEntities(doll,doll.getBoundingBox()).isEmpty() ||
@@ -140,7 +140,7 @@ public final class Vessels extends Item {
         if(!(p.level() instanceof ServerLevel l))return InteractionResult.SUCCESS;
         var b=Bindings.of(l);
         var e=b.find(doll.ref);
-        if(!owns(p,e) || !e.matches(GROUND,doll.getUUID()) || doll.level()!=l || p.distanceToSqr(doll)>36)return InteractionResult.FAIL;
+        if(!canUse(p,e) || !e.matches(GROUND,doll.getUUID()) || doll.level()!=l || p.distanceToSqr(doll)>36)return InteractionResult.FAIL;
         var s=p.getItemInHand(h);
         if(s.is(EMPTY.get()) && s.getCount()==1){
             if(!recall(l,e,doll.position().add(0,.32,0)))return InteractionResult.FAIL;
@@ -168,7 +168,7 @@ public final class Vessels extends Item {
         if(!(p.level() instanceof ServerLevel l) || !bear.is(BEAR.get()) || !cage.is(EMPTY.get()) || cage.getCount()!=1)return ItemStack.EMPTY;
         var b=Bindings.of(l);
         var e=b.find(ref(bear));
-        if(!owns(p,e) || e.form()!=HAND || !recall(l,e,p.position().add(0,1,0)))return ItemStack.EMPTY;
+        if(!canUse(p,e) || e.form()!=HAND || !recall(l,e,p.position().add(0,1,0)))return ItemStack.EMPTY;
         b.move(e,CAGE,null);
         bear.shrink(1);
         return stack(FULL.get(),e,l.getGameTime());
@@ -180,7 +180,7 @@ public final class Vessels extends Item {
         if(!p.level().isClientSide){
             ItemStack result=combine(p,bear?here:cursor,bear?cursor:here);
             if(!result.isEmpty()){slot.set(result);access.set(ItemStack.EMPTY);}
-            else msg(p,"无法收笼，请检查归属、距离或释放进度。");
+            else msg(p,"无法收笼，请检查凭据、距离或释放进度。");
         }
         return true;
     }

@@ -124,6 +124,9 @@ public final class CombatChecks {
         try {
             p.getAbilities().invulnerable=false;
             t.assertTrue(Targets.valid(monk,p),"player or summoner exempt");
+            t.assertTrue(Recital.CHANT_TARGETS.allows(p) && !Recital.HAND_TARGETS.allows(p),"skill player mask");
+            monk.hurt(t.getLevel().damageSources().playerAttack(p),1);
+            t.assertTrue(!Recital.HAND_TARGETS.allows(p),"retaliation bypass");
             p.getAbilities().invulnerable=true;
             t.assertTrue(!Targets.valid(monk,p),"invulnerable player targeted");
         } finally { p.getAbilities().invulnerable=old; monk.discard(); }

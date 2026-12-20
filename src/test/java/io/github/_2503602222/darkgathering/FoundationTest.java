@@ -12,16 +12,14 @@ import org.junit.jupiter.api.Test;
 
 class FoundationTest {
     private static final ResourceLocation TYPE = new ResourceLocation("test", "one");
-    private final UUID player = UUID.randomUUID();
     private final SealReference ref = new SealReference(UUID.randomUUID(), UUID.randomUUID(),
             UUID.randomUUID(), UUID.randomUUID(), 7);
 
-    @Test void slotIsScopedByPlayerAndType() {
+    @Test void slotIsScopedByType() {
         var occupied = new HashSet<HoldingKey>();
-        assertTrue(occupied.add(new HoldingKey(player, TYPE)));
-        assertFalse(occupied.add(new HoldingKey(player, TYPE)));
-        assertTrue(occupied.add(new HoldingKey(UUID.randomUUID(), TYPE)));
-        assertTrue(occupied.add(new HoldingKey(player, new ResourceLocation("test", "two"))));
+        assertTrue(occupied.add(new HoldingKey(TYPE)));
+        assertFalse(occupied.add(new HoldingKey(TYPE)));
+        assertTrue(occupied.add(new HoldingKey(new ResourceLocation("test", "two"))));
     }
 
     @Test void copiedTagsRepresentTheSameCredential() {
@@ -67,3 +65,4 @@ class FoundationTest {
         assertThrows(IllegalArgumentException.class, () -> new ActionSnapshot(TYPE, 1, 0, 0, 0));
     }
 }
+

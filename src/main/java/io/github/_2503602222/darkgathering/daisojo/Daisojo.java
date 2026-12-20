@@ -21,7 +21,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public final class Daisojo extends PathfinderMob implements Graduate {
     static ResourceLocation id(String path) { return new ResourceLocation("dark_gathering", path); }
     public static final RegistryObject<EntityType<Daisojo>> TYPE = ModRegistries.ENTITIES.register("daisojo",
-        () -> EntityType.Builder.<Daisojo>of(Daisojo::new, MobCategory.MISC).sized(2.6f,2.4f)
+        () -> EntityType.Builder.<Daisojo>of(Daisojo::new, MobCategory.MISC).noSummon().sized(2.6f,2.4f)
             .clientTrackingRange(10).build("dark_gathering:daisojo"));
     public static final RegistryObject<EntityType<BlackHand>> HAND = ModRegistries.ENTITIES.register("black_hand",
         () -> EntityType.Builder.<BlackHand>of(BlackHand::new, MobCategory.MISC).sized(.6f,2.1f)
@@ -36,6 +36,8 @@ public final class Daisojo extends PathfinderMob implements Graduate {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     final Recital combat=new Recital(this);
     @Override public void tick() {
+        // Retire old unbound debug summons before they can fight outside the ledger.
+        if(!level().isClientSide && projection==null){discard();return;}
         super.tick();
         if (level() instanceof net.minecraft.server.level.ServerLevel server) {
             if(projection!=null && !projection.update(this,server))return;

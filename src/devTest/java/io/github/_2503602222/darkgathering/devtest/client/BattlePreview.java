@@ -202,7 +202,9 @@ public final class BattlePreview {
             if(step==17){
                 deployment=l.getEntitiesOfClass(Daisojo.class,area).get(0).getUUID();
                 p.setGameMode(GameType.SURVIVAL);
-                p.setInvulnerable(true);
+                p.setInvulnerable(false);
+                p.setHealth(20);
+                ((Daisojo)l.getEntity(deployment)).hurt(l.damageSources().playerAttack(p),1);
                 require(p.drop(false),"toss");
                 var cow=EntityType.COW.create(l);
                 cow.setNoAi(true);
@@ -223,6 +225,7 @@ public final class BattlePreview {
                         item->item.getItem().is(Vessels.BEAR.get()));
                     require(drops.size()==1,"doll missing");
                     if(step==18){
+                        require(p.getHealth()==20,"black hand struck attacking player");
                         require(d.currentAction().isPresent(),"no combat while dropped");
                         var drop=drops.get(0);
                         drop.setNoPickUpDelay();

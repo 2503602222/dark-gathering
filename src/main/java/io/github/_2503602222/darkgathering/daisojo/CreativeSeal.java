@@ -28,7 +28,7 @@ record CreativeSeal(int index, ItemStack cursor) {
                         inv.setItem(m.index,result);
                         p.inventoryMenu.broadcastChanges();
                     }else{
-                        Vessels.msg(p,"无法收笼，请确认玩偶归属、释放进度及距离。");
+                        Vessels.msg(p,"无法收笼，请确认玩偶凭据、释放进度及距离。");
                         p.connection.send(new ClientboundContainerSetSlotPacket(-1,0,-1,m.cursor));
                     }
                 });
