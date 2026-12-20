@@ -6,10 +6,11 @@
 
 |位置|职责与限制|
 |---|---|
-|DarkGathering / registry.ModRegistries|初始化 GeckoLib，绑定实体与物品 DeferredRegister。注册表暂时为空，不注册演示物品|
+|DarkGathering / registry.ModRegistries|初始化 GeckoLib，绑定实体与物品 DeferredRegister。注册僧正、黑手、玩偶和封印笼|
 |spirit.Graduate|组合 GeoEntity，提供稳定身份与可选的当前动作。没有强制的移动基类或默认攻击|
-|spirit.SpiritIdentity / HoldingKey|个体 UUID 与种类键分离；玩家与规范种类组合成持有键|
-|seal.SealReference / SealLedger|引用格式与只读查询接口。没有存档实现、授权或释放功能|
+|spirit.SpiritIdentity / HoldingKey|个体 UUID 与种类键分离；存档内以规范种类为唯一键|
+|seal.SealReference / SealLedger|引用格式与只读查询接口。Bindings 在主世界存档统一管理凭据，Projection 负责临时出战及回流|
+|combat.SkillTargets|默认沿用原有目标，技能可在共同资格筛选后独立排除玩家。黑手在锁定和命中阶段使用同一过滤器|
 |combat.ActionSnapshot|展示当前动作、序号、阶段、起始 tick 与持续时长，不执行命中|
 |src/main/resources|Forge 描述、pack.mcmeta、双语语言表与空的 graduates 实体标签。标签用于内容分组，不能作为所有权依据|
 |src/test / src/gameTest|独立 JUnit 与专服加载检查。只打包 main|
@@ -32,3 +33,4 @@
 2. 在对应角色包添加独立实体与行为策略，使用已有注册入口，在 EntityAttributeCreationEvent 注册属性。角色本身负责 GeckoLib 实例缓存与控制器。
 3. 接入 [资源与动作](ANIMATION.md) 及经批准的 [封印规则](SEALING.md)。可配置参数及标签放 data，独特行为用 Java。服务端配置与客户端画面选项分开，重载时验证引用及时间窗，进行中的动作保留原定义。
 4. 补行为正反例、存档升级和多人回归。只有实测重复的职责才下沉到通用层，避免提前建立脚本框架或跨加载器抽象。
+

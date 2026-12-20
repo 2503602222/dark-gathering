@@ -21,6 +21,18 @@ public final class BattlePreview {
     private static boolean opening,spawned;
     private static int time,clock;
     private static volatile int stage;
+    private static volatile boolean recitalHit;
+    // Observe the lethal hit before mitigation, then keep this test client alive for cleanup.
+    @SubscribeEvent public static void hit(net.minecraftforge.event.entity.living.LivingHurtEvent e){
+        if(!spawned || !(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer) ||
+            !(e.getSource().getEntity() instanceof Daisojo))return;
+        require(!e.getSource().getMsgId().endsWith("grasp"),"player targeted by grasp");
+        if(e.getSource().getMsgId().endsWith("recital")){
+            require(e.getAmount()>=e.getEntity().getHealth(),"nonlethal chant");
+            e.setCanceled(true);
+            recitalHit=true;
+        }
+    }
     private static java.util.UUID spirit, deployment;
     private static final net.minecraft.world.InteractionHand HAND=net.minecraft.world.InteractionHand.MAIN_HAND;
     private static void require(boolean ok,String error){
@@ -132,9 +144,10 @@ public final class BattlePreview {
         if(stage==15 && !bodies.isEmpty())return;
         if(stage==17 && (bodies.isEmpty() || bodies.get(0).projecting()))return;
         if((stage==18 || stage==20) && time<45)return;
+        if(stage==20 && !recitalHit)return;
         if(stage==21){
             if(!bodies.isEmpty())return;
-            System.out.println("DG_PREVIEW_OK ground release cage extraction held defeat redeploy inventory return right-click creative-sync air drop-active pickup-active rethrow defeat");
+            System.out.println("DG_PREVIEW_OK ground release cage extraction held defeat redeploy inventory return right-click creative-sync air drop-active pickup-active rethrow defeat traded-seal grasp-mob-only lethal-player-chant");
             mc.stop();return;
         }
 
@@ -174,8 +187,18 @@ public final class BattlePreview {
                     p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND,p.getMainHandItem());
                     p.setItemInHand(HAND,net.minecraft.world.item.ItemStack.EMPTY);
                     cage(p);
-                    use(p);
-                    require(p.getMainHandItem().is(Vessels.FULL.get()) && p.getOffhandItem().isEmpty(),"inventory seal");
+                    var other=net.minecraftforge.common.util.FakePlayerFactory.get(l,
+                        new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"CarrierTwo"));
+                    other.setPos(p.position());
+                    var off=net.minecraft.world.InteractionHand.OFF_HAND;
+                    other.setItemInHand(HAND,p.getMainHandItem());
+                    other.setItemInHand(off,p.getOffhandItem());
+                    p.setItemInHand(HAND,net.minecraft.world.item.ItemStack.EMPTY);
+                    p.setItemInHand(off,net.minecraft.world.item.ItemStack.EMPTY);
+                    var full=other.getMainHandItem().use(l,other,HAND).getObject();
+                    require(full.is(Vessels.FULL.get()) && other.getOffhandItem().isEmpty(),"second player recovery");
+                    other.setItemInHand(HAND,net.minecraft.world.item.ItemStack.EMPTY);
+                    p.setItemInHand(HAND,full);
                 }
             }
             if(step==9){
@@ -226,6 +249,11 @@ public final class BattlePreview {
                     require(drops.size()==1,"doll missing");
                     if(step==18){
                         require(p.getHealth()==20,"black hand struck attacking player");
+                        var cow=l.getEntitiesOfClass(net.minecraft.world.entity.animal.Cow.class,area).get(0);
+                        require(cow.getHealth()<100,"black hand missed non-player");
+                        cow.discard();
+                        p.getFoodData().setFoodLevel(12);
+                        p.setHealth(8);
                         require(d.currentAction().isPresent(),"no combat while dropped");
                         var drop=drops.get(0);
                         drop.setNoPickUpDelay();
