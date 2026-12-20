@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.Vec3;
 
 final class Projection {
@@ -74,9 +75,16 @@ final class Projection {
     Vec3 returnTarget(Player p,Daisojo d){
         if(entry.form()==Bindings.Form.GROUND && anchor!=null && !anchor.isRemoved())
             return anchor.position().add(0,.34,0);
-        if(entry.dropped()!=null && ((ServerLevel)d.level()).getEntity(entry.dropped()) instanceof net.minecraft.world.entity.item.ItemEntity dropped && dropped.isAlive() && entry.ref().equals(Vessels.ref(dropped.getItem())))
-            return dropped.position().add(0,.2,0);
+        ItemEntity dropped=liveDrop((ServerLevel)d.level());
+        if(dropped!=null)return dropped.position().add(0,.2,0);
         return p==null?d.position():p.position().add(0,p.getBbHeight()*.58,0);
+    }
+    private ItemEntity liveDrop(ServerLevel level){
+        var id=entry.dropped();
+        if(id==null || !(level.getEntity(id) instanceof ItemEntity item) || !item.isAlive())return null;
+        var stack=item.getItem();
+        return entry.ref().equals(Vessels.ref(stack)) &&
+            (stack.is(Vessels.BEAR.get()) || stack.is(Vessels.FULL.get())) ? item : null;
     }
     private boolean carries(Player p){
         var inv=p.getInventory();
@@ -99,12 +107,19 @@ final class Projection {
             d.discard();return false;
         }
         if(anchor==null && !carries(p)){
+            // Throwing a released doll changes its location, never its deployment.
+            ItemEntity item=liveDrop(l);
+            if(!charging && item!=null && item.getItem().is(Vessels.BEAR.get())){
+                missingTicks=0;
+                return true;
+            }
             // A creative cursor is not present in the server's inventory menu.
             if(!charging && entry.dropped()==null && ++missingTicks<=(p.isCreative()?600:2) && p.isAlive())return true;
             recall(d);
             return false;
         }
         missingTicks=0;
+        if(anchor==null && entry.dropped()!=null && liveDrop(l)==null)entry.dropped(null);
         if(!charging)return true;
         if(anchor==null && (!p.isUsingItem() || !entry.ref().equals(Vessels.ref(p.getUseItem())))){
             d.discard();return false;

@@ -21,7 +21,7 @@ public final class BattlePreview {
     private static boolean opening,spawned;
     private static int time,clock;
     private static volatile int stage;
-    private static java.util.UUID spirit;
+    private static java.util.UUID spirit, deployment;
     private static final net.minecraft.world.InteractionHand HAND=net.minecraft.world.InteractionHand.MAIN_HAND;
     private static void require(boolean ok,String error){
         if(!ok)throw new IllegalStateException("DG verification failed: "+error);
@@ -131,9 +131,10 @@ public final class BattlePreview {
         if(stage==14 && (bodies.isEmpty() || bodies.get(0).projecting()))return;
         if(stage==15 && !bodies.isEmpty())return;
         if(stage==17 && (bodies.isEmpty() || bodies.get(0).projecting()))return;
-        if(stage==18){
+        if((stage==18 || stage==20) && time<45)return;
+        if(stage==21){
             if(!bodies.isEmpty())return;
-            System.out.println("DG_PREVIEW_OK ground release cage extraction held defeat redeploy inventory return right-click creative-sync air drop");
+            System.out.println("DG_PREVIEW_OK ground release cage extraction held defeat redeploy inventory return right-click creative-sync air drop-active pickup-active rethrow defeat");
             mc.stop();return;
         }
 
@@ -199,7 +200,35 @@ public final class BattlePreview {
             }
             if(step==16)use(p);
             if(step==17){
+                deployment=l.getEntitiesOfClass(Daisojo.class,area).get(0).getUUID();
+                p.setGameMode(GameType.SURVIVAL);
+                p.setInvulnerable(true);
                 require(p.drop(false),"toss");
+                var cow=EntityType.COW.create(l);
+                cow.setNoAi(true);
+                cow.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+                cow.setHealth(100);
+                cow.setPos(p.position().add(4,0,3));
+                l.addFreshEntity(cow);
+            }
+            if(step>=18 && step<=20){
+                var list=l.getEntitiesOfClass(Daisojo.class,area);
+                require(list.size()==1 && list.get(0).getUUID().equals(deployment),"toss replaced or recalled body");
+                var d=list.get(0);
+                require(!d.isInvulnerable() && d.identity().spiritId().equals(spirit),"inactive after toss");
+                if(step==19){
+                    require(p.getMainHandItem().is(Vessels.BEAR.get()) && p.drop(false),"repeat toss");
+                }else{
+                    var drops=l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,area,
+                        item->item.getItem().is(Vessels.BEAR.get()));
+                    require(drops.size()==1,"doll missing");
+                    if(step==18){
+                        require(d.currentAction().isPresent(),"no combat while dropped");
+                        var drop=drops.get(0);
+                        drop.setNoPickUpDelay();
+                        drop.playerTouch(p);
+                    }else d.hurt(l.damageSources().genericKill(),Float.MAX_VALUE);
+                }
             }
             stage=step+1;
         });
